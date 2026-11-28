@@ -1,0 +1,3020 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fabryka Zabawek Tycoon - Pixel Art 2D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-bg: #14161b;
+            --pixel-panel: #222630;
+            --pixel-border: #4a5262;
+            --pixel-highlight: #f59e0b;
+            --pixel-green: #10b981;
+            --pixel-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--pixel-bg);
+            color: #f3f4f6;
+            font-family: 'VT323', monospace;
+            font-size: 19px;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-pixel-title {
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            display: block;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Retro Pixel UI */
+        .pixel-box {
+            background-color: var(--pixel-panel);
+            border: 3px solid #0f1116;
+            box-shadow: 
+                inset 2px 2px 0px #383e4d,
+                inset -2px -2px 0px #16181f,
+                0 4px 0 rgba(0,0,0,0.45);
+        }
+
+        .pixel-btn {
+            background-color: #323846;
+            border: 2px solid #0f1116;
+            box-shadow: 
+                inset 2px 2px 0px #4e576b,
+                inset -2px -2px 0px #1e222b;
+            color: #fff;
+            transition: transform 0.05s, background-color 0.1s;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .pixel-btn:hover:not(:disabled) {
+            background-color: #41495b;
+        }
+
+        .pixel-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: inset 2px 2px 0px #1a1d24;
+        }
+
+        .pixel-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .pixel-btn-active {
+            background-color: #d97706 !important;
+            border-color: #fef3c7 !important;
+            box-shadow: inset 2px 2px 0px #fbbf24, inset -2px -2px 0px #92400e !important;
+        }
+
+        .pixel-btn-green {
+            background-color: #059669;
+            box-shadow: inset 2px 2px 0px #34d399, inset -2px -2px 0px #065f46;
+        }
+        .pixel-btn-green:hover:not(:disabled) { background-color: #10b981; }
+
+        .pixel-btn-amber {
+            background-color: #d97706;
+            box-shadow: inset 2px 2px 0px #fbbf24, inset -2px -2px 0px #92400e;
+        }
+        .pixel-btn-amber:hover:not(:disabled) { background-color: #f59e0b; }
+
+        .pixel-btn-purple {
+            background-color: #7c3aed;
+            box-shadow: inset 2px 2px 0px #a78bfa, inset -2px -2px 0px #4c1d95;
+        }
+        .pixel-btn-purple:hover:not(:disabled) { background-color: #8b5cf6; }
+
+        .pixel-btn-red {
+            background-color: #dc2626;
+            box-shadow: inset 2px 2px 0px #f87171, inset -2px -2px 0px #991b1b;
+        }
+        .pixel-btn-red:hover:not(:disabled) { background-color: #ef4444; }
+
+        /* Podświetlenie surowców wymaganych przez aktywną zabawkę */
+        .res-needed-highlight {
+            background-color: rgba(245, 158, 11, 0.25) !important;
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #14161b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4a5262;
+            border: 1px solid #14161b;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+            50% { box-shadow: 0 0 12px 3px rgba(245, 158, 11, 0.9); }
+        }
+        .free-spin-glow {
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            background: #14161b;
+            height: 10px;
+            border: 2px solid #4a5262;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 12px;
+            background: #f59e0b;
+            border: 2px solid #0f1116;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-gray-100">
+
+    <!-- GÓRNY PASEK HUD (FINANSE, CZAS, 6 SUROWCÓW, GŁÓWNE PRZYCISKI) -->
+    <header class="pixel-box z-30 px-2 py-1 flex flex-wrap items-center justify-between gap-1.5 text-base sm:text-lg shrink-0">
+        <!-- Finanse i Czas -->
+        <div class="flex items-center gap-2">
+            <div class="bg-zinc-900 border-2 border-zinc-700 px-2 py-0.5 flex items-center gap-1">
+                <span class="text-emerald-400 font-bold">$</span>
+                <span id="hud-money" class="text-emerald-300 font-bold tracking-wider">2400</span>
+            </div>
+            <div class="bg-zinc-900 border-2 border-zinc-700 px-2 py-0.5 flex items-center gap-1.5 text-amber-300">
+                <span>DZIEŃ <strong id="hud-day">1</strong></span>
+                <span class="text-zinc-600">|</span>
+                <span id="hud-time">08:00</span>
+            </div>
+            <div id="hud-buffs" class="hidden xl:flex items-center gap-1 text-sm"></div>
+        </div>
+
+        <!-- 6 Surowców w magazynie (podświetlają się gdy są potrzebne dla aktywnej zabawki) -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-zinc-900/95 border-2 border-zinc-700 px-2 py-0.5">
+            <span class="text-zinc-400 text-sm hidden xl:inline">SUROWCE:</span>
+            <span id="hud-res-wood" title="Drewno" class="px-1 border border-transparent flex items-center gap-0.5 text-amber-500">🪵<strong id="res-wood">25</strong></span>
+            <span id="hud-res-plastic" title="Plastik" class="px-1 border border-transparent flex items-center gap-0.5 text-sky-400">🧱<strong id="res-plastic">18</strong></span>
+            <span id="hud-res-fabric" title="Tkanina" class="px-1 border border-transparent flex items-center gap-0.5 text-pink-400">🧶<strong id="res-fabric">14</strong></span>
+            <span id="hud-res-paint" title="Farba" class="px-1 border border-transparent flex items-center gap-0.5 text-purple-400">🎨<strong id="res-paint">16</strong></span>
+            <span id="hud-res-metal" title="Metal" class="px-1 border border-transparent flex items-center gap-0.5 text-slate-300">⚙️<strong id="res-metal">8</strong></span>
+            <span id="hud-res-electronics" title="Elektronika" class="px-1 border border-transparent flex items-center gap-0.5 text-emerald-400">🔌<strong id="res-electronics">6</strong></span>
+            <span class="text-zinc-600 mx-0.5">|</span>
+            <span title="Łącznie wyprodukowanych zabawek w magazynie" class="text-amber-300 text-base">
+                📦 Magazyn: <strong id="hud-total-inv">3</strong>
+            </span>
+        </div>
+
+        <!-- Główne przyciski akcji -->
+        <div class="flex items-center gap-1.5">
+            <button id="btn-switch-view" onclick="toggleScene()" class="pixel-btn pixel-btn-amber px-2.5 py-0.5 font-bold text-base sm:text-lg">
+                <span id="switch-view-icon">🚪</span>
+                <span id="switch-view-text">WYJDŹ DO SKLEPU</span>
+            </button>
+            <button onclick="openModal('modal-expansions')" class="pixel-btn pixel-btn-purple px-2.5 py-0.5 font-bold text-base sm:text-lg" title="Odblokuj nowe zabawki i rozbuduj halę">
+                🔬 <span>Rozszerzenia</span>
+            </button>
+            <button onclick="openModal('modal-suppliers')" class="pixel-btn px-2 py-0.5 text-base sm:text-lg" title="Hurtownia surowców">
+                🚚 <span class="hidden md:inline">Dostawy</span>
+            </button>
+            <button id="btn-wheel" onclick="openModal('modal-wheel')" class="pixel-btn px-2 py-0.5 text-base sm:text-lg relative" title="Koło Fortuny">
+                🎡 <span class="hidden md:inline">Koło</span>
+                <span id="wheel-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-xs px-1 border border-black font-bold">!</span>
+            </button>
+            <button onclick="openModal('modal-help')" class="pixel-btn px-2 py-0.5 text-base" title="Pomoc / Statystyki">❓</button>
+            <button id="btn-mute" onclick="toggleMute()" class="pixel-btn px-2 py-0.5 text-base" title="Dźwięk">🔊</button>
+            <button onclick="saveGame(true)" class="pixel-btn px-2 py-0.5 text-base" title="Zapisz grę">💾</button>
+        </div>
+    </header>
+
+    <!-- PASEK ZABAWEK (AKTYWNA RECEPTURA + AUTO-BUDOWA LINII) - WIDOCZNY W FABRYCE -->
+    <section id="active-toy-bar" class="pixel-box z-20 px-2 py-1 flex items-center justify-between gap-2 bg-zinc-900/95 border-t-0 shrink-0">
+        <div class="flex items-center gap-2 overflow-x-auto py-0.5 flex-1" id="toy-selector-strip">
+            <!-- Dynamicznie wypełniane kartami odblokowanych zabawek -->
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0 border-l-2 border-zinc-700 pl-2">
+            <button id="btn-quick-line" onclick="autoBuildQuickLine()" class="pixel-btn pixel-btn-green px-2.5 py-1 text-base sm:text-lg font-bold" title="Automatycznie buduje kompletną linię produkcyjną dla wybranej zabawki w wolnym miejscu hali">
+                ⚡ Szybka Linia ($<span id="quick-line-cost">650</span>)
+            </button>
+        </div>
+    </section>
+
+    <!-- GŁÓWNY OBSZAR GRY (CANVAS + NAKŁADKI) -->
+    <main class="relative flex-1 w-full h-full overflow-hidden bg-zinc-900">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- POWIADOMIENIA (TOASTY) -->
+        <div id="toast-container" class="absolute top-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none max-w-xs sm:max-w-sm"></div>
+
+        <!-- PANEL INSPEKCJI MASZYNY (FABRYKA) -->
+        <div id="inspector-panel" class="hidden absolute top-3 right-3 z-20 pixel-box p-3 w-80 sm:w-96 max-h-[82vh] overflow-y-auto text-base sm:text-lg">
+            <div class="flex justify-between items-center border-b-2 border-zinc-700 pb-1 mb-2">
+                <h3 id="insp-title" class="font-bold text-amber-400 text-xl">Maszyna</h3>
+                <button onclick="closeInspector()" class="text-zinc-400 hover:text-white px-1.5">✖</button>
+            </div>
+            <div id="insp-content" class="space-y-2"></div>
+        </div>
+
+        <!-- PANEL ZARZĄDZANIA SKLEPEM (WIDOK SKLEPU) -->
+        <div id="shop-ui-overlay" class="hidden absolute bottom-2 left-2 right-2 sm:left-auto sm:right-3 sm:top-3 sm:bottom-3 z-20 pixel-box p-3 sm:w-[410px] flex flex-col max-h-[86vh]">
+            <div class="flex justify-between items-center border-b-2 border-zinc-700 pb-1.5 mb-2 shrink-0">
+                <h3 class="font-bold text-amber-400 text-xl flex items-center gap-1.5">🏪 SKLEP FIRMOWY</h3>
+                <div class="flex items-center gap-2 text-sm">
+                    <span class="bg-zinc-900 px-2 py-0.5 border border-zinc-700 text-emerald-400">
+                        Klienci: <strong id="shop-stat-customers">0</strong>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Szybkie akcje sklepu (Auto-wykładanie + Wyłóż wszystko) -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 bg-zinc-900 p-2 border-2 border-zinc-700 mb-2 shrink-0 text-base">
+                <button onclick="restockAllShelves()" class="pixel-btn pixel-btn-green px-2.5 py-0.5 text-sm font-bold">
+                    📥 Wyłóż Wszystko
+                </button>
+                <label class="flex items-center gap-1.5 cursor-pointer text-sm text-amber-300">
+                    <input type="checkbox" id="chk-auto-restock" onchange="toggleAutoRestock(this.checked)" class="w-4 h-4 accent-amber-500">
+                    <span>Auto-wykładanie na półki</span>
+                </label>
+            </div>
+
+            <!-- Lista 11 półek sklepowych -->
+            <div id="shop-shelves-list" class="space-y-2 overflow-y-auto flex-1 pr-1 mb-2"></div>
+
+            <!-- Ulepszenia sklepu -->
+            <div class="border-t-2 border-zinc-700 pt-2 shrink-0">
+                <div class="text-zinc-400 text-sm mb-1 font-bold">ULEPSZENIA SKLEPU:</div>
+                <div class="grid grid-cols-3 gap-1.5 text-sm">
+                    <button id="btn-upg-marketing" onclick="upgradeShop('marketing')" class="pixel-btn flex-col py-1 px-1 text-center">
+                        <span>📢 Reklama P.<span id="upg-marketing-lvl">1</span></span>
+                        <span class="text-amber-300 font-bold">$<span id="upg-marketing-cost">400</span></span>
+                    </button>
+                    <button id="btn-upg-decor" onclick="upgradeShop('decor')" class="pixel-btn flex-col py-1 px-1 text-center">
+                        <span>🎨 Wystrój P.<span id="upg-decor-lvl">1</span></span>
+                        <span class="text-amber-300 font-bold">$<span id="upg-decor-cost">500</span></span>
+                    </button>
+                    <button id="btn-upg-capacity" onclick="upgradeShop('capacity')" class="pixel-btn flex-col py-1 px-1 text-center">
+                        <span>🗄️ Półki P.<span id="upg-capacity-lvl">1</span></span>
+                        <span class="text-amber-300 font-bold">$<span id="upg-capacity-cost">350</span></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- DOLNY PASEK NARZĘDZI BUDOWY (WIDOK FABRYKI) -->
+    <footer id="factory-toolbar" class="pixel-box z-20 px-2 py-1 flex flex-wrap items-center justify-center gap-1.5 shrink-0">
+        <button data-tool="inspect" onclick="selectTool('inspect')" class="pixel-btn pixel-btn-active px-2.5 py-1 text-base sm:text-lg" title="Inspekcja i Ulepszenia">
+            🔍 <span class="hidden md:inline">Inspekcja</span>
+        </button>
+        <div class="h-6 w-0.5 bg-zinc-700 mx-0.5"></div>
+        <button data-tool="belt" onclick="selectTool('belt')" class="pixel-btn px-2.5 py-1 text-base sm:text-lg" title="Taśma Produkcyjna ($25)">
+            ➡️ Taśma <span class="text-emerald-400 text-sm">$25</span>
+        </button>
+        <button data-tool="spawner" onclick="selectTool('spawner')" class="pixel-btn px-2.5 py-1 text-base sm:text-lg" title="Podajnik Surowców ($120)">
+            📥 Podajnik <span class="text-emerald-400 text-sm">$120</span>
+        </button>
+        <button data-tool="assembler" onclick="selectTool('assembler')" class="pixel-btn px-2.5 py-1 text-base sm:text-lg" title="Maszyna Montażowa ($300) - automatycznie ustawia aktywną zabawkę!">
+            ⚙️ Montaż <span class="text-emerald-400 text-sm">$300</span>
+        </button>
+        <button data-tool="packer" onclick="selectTool('packer')" class="pixel-btn px-2.5 py-1 text-base sm:text-lg" title="Pakowaczka / Kontrola Jakości ($250)">
+            📦 Pakowaczka <span class="text-emerald-400 text-sm">$250</span>
+        </button>
+        <button data-tool="output" onclick="selectTool('output')" class="pixel-btn px-2.5 py-1 text-base sm:text-lg" title="Magazyn Wyrobów Gotowych ($150)">
+            🏭 Magazyn <span class="text-emerald-400 text-sm">$150</span>
+        </button>
+        <div class="h-6 w-0.5 bg-zinc-700 mx-0.5"></div>
+        <button onclick="rotateTool()" class="pixel-btn pixel-btn-amber px-2.5 py-1 text-base sm:text-lg" title="Obróć kierunek (Klawisz R)">
+            🔄 <span id="tool-dir-label">PRAWO</span>
+        </button>
+        <button data-tool="demolish" onclick="selectTool('demolish')" class="pixel-btn pixel-btn-red px-2.5 py-1 text-base sm:text-lg" title="Wyburz element (zwrot 50%)">
+            🧨 <span class="hidden sm:inline">Usuń</span>
+        </button>
+    </footer>
+
+    <!-- MODAL: ROZSZERZENIA I PROJEKTY (11 ZABAWEK, ROZBUDOWA HALI, TECHNOLOGIE) -->
+    <div id="modal-expansions" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2 sm:p-4">
+        <div class="pixel-box max-w-4xl w-full p-4 max-h-[92vh] flex flex-col">
+            <div class="flex justify-between items-center border-b-2 border-zinc-700 pb-2 mb-3 shrink-0">
+                <h2 class="font-pixel-title text-xs sm:text-base text-purple-400">🔬 ROZSZERZENIA ZABAWEK I HALI</h2>
+                <button onclick="closeModal('modal-expansions')" class="pixel-btn px-2.5 py-0.5">✖</button>
+            </div>
+
+            <!-- Zakładki wewnątrz modala -->
+            <div class="flex gap-2 mb-3 shrink-0">
+                <button id="tab-btn-packs" onclick="switchExpansionTab('packs')" class="pixel-btn pixel-btn-active px-3 py-1 text-lg font-bold">
+                    🧸 Pakiety Zabawek (11)
+                </button>
+                <button id="tab-btn-hall" onclick="switchExpansionTab('hall')" class="pixel-btn px-3 py-1 text-lg font-bold">
+                    🏗️ Hala i Technologie
+                </button>
+            </div>
+
+            <!-- Zawartość zakładek -->
+            <div id="expansions-body" class="overflow-y-auto flex-1 pr-1 space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: DOSTAWCY SUROWCÓW -->
+    <div id="modal-suppliers" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3">
+        <div class="pixel-box max-w-2xl w-full p-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b-2 border-zinc-700 pb-2 mb-3">
+                <h2 class="font-pixel-title text-xs sm:text-base text-amber-400">🚚 HURTOWNIA SUROWCÓW</h2>
+                <button onclick="closeModal('modal-suppliers')" class="pixel-btn px-2 py-0.5">✖</button>
+            </div>
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3 bg-zinc-900 p-2 border border-zinc-700">
+                <span class="text-zinc-300 text-base">Ceny zmieniają się codziennie! Dostawa standardowa: 12s, Ekspres: od razu (+40%).</span>
+                <label class="flex items-center gap-1.5 text-amber-300 text-base cursor-pointer">
+                    <input type="checkbox" id="chk-auto-buy-res" onchange="toggleAutoBuyRes(this.checked)" class="w-4 h-4 accent-amber-500">
+                    <span>Auto-zakup gdy &lt; 4 szt.</span>
+                </label>
+            </div>
+            
+            <div id="active-deliveries" class="mb-3 hidden bg-zinc-900 border-2 border-amber-600/60 p-2 text-base">
+                <div class="text-amber-400 font-bold mb-1">⏳ Nadchodzące transporty:</div>
+                <div id="deliveries-list" class="space-y-1"></div>
+            </div>
+
+            <div id="suppliers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: KOŁO FORTUNY -->
+    <div id="modal-wheel" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+        <div class="pixel-box max-w-md w-full p-4 text-center">
+            <div class="flex justify-between items-center border-b-2 border-zinc-700 pb-2 mb-3">
+                <h2 class="font-pixel-title text-xs sm:text-base text-amber-400">🎡 KOŁO FORTUNY</h2>
+                <button onclick="closeModal('modal-wheel')" class="pixel-btn px-2 py-0.5">✖</button>
+            </div>
+            <p class="text-zinc-300 mb-2 text-lg">Codziennie 1 DARMOWY obrót! Wygraj gotówkę, rzadkie surowce lub darmowe rozszerzenie zabawek!</p>
+            
+            <div class="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 my-2">
+                <canvas id="wheelCanvas" width="280" height="280"></canvas>
+            </div>
+
+            <div id="wheel-result" class="min-h-[2rem] text-xl font-bold text-amber-300 my-2">Zakręć kołem, aby wylosować nagrodę!</div>
+
+            <div class="flex justify-center gap-3 mt-2">
+                <button id="btn-spin-free" onclick="spinWheel(true)" class="pixel-btn pixel-btn-green px-4 py-2 text-xl font-bold">
+                    🎁 DARMOWY LOS
+                </button>
+                <button id="btn-spin-paid" onclick="spinWheel(false)" class="pixel-btn pixel-btn-amber px-4 py-2 text-xl font-bold">
+                    🪙 ZAKRĘĆ ($300)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: INSTRUKCJA I STATYSTYKI -->
+    <div id="modal-help" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+        <div class="pixel-box max-w-2xl w-full p-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b-2 border-zinc-700 pb-2 mb-3">
+                <h2 class="font-pixel-title text-xs sm:text-base text-amber-400">📖 INSTRUKCJA I STATYSTYKI</h2>
+                <button onclick="closeModal('modal-help')" class="pixel-btn px-2 py-0.5">✖</button>
+            </div>
+            <div class="space-y-3 text-lg text-zinc-200 leading-snug">
+                <!-- Statystyki zakładu -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-zinc-900 p-2.5 border-2 border-zinc-700 text-center">
+                    <div>
+                        <div class="text-zinc-400 text-sm">Wyprodukowano</div>
+                        <div id="stat-produced" class="text-amber-300 font-bold text-xl">0</div>
+                    </div>
+                    <div>
+                        <div class="text-zinc-400 text-sm">Sprzedano</div>
+                        <div id="stat-sold" class="text-emerald-400 font-bold text-xl">0</div>
+                    </div>
+                    <div>
+                        <div class="text-zinc-400 text-sm">Przychód łączny</div>
+                        <div id="stat-revenue" class="text-emerald-300 font-bold text-xl">$0</div>
+                    </div>
+                    <div>
+                        <div class="text-zinc-400 text-sm">Wydatki łączne</div>
+                        <div id="stat-expenses" class="text-red-400 font-bold text-xl">$0</div>
+                    </div>
+                </div>
+
+                <div class="bg-zinc-900 p-2.5 border-2 border-zinc-700">
+                    <strong class="text-amber-400">1. Szybka Produkcja Różnych Zabawek:</strong><br>
+                    • Kliknij dowolną odblokowaną zabawkę na <b>Pasku Zabawek</b> pod górnym HUD-em.<br>
+                    • Kliknij <b>⚡ Szybka Linia</b>, aby jednym kliknięciem postawić gotową linię produkcyjną, lub buduj ręcznie (nowa <b>⚙️ Maszyna Montażowa</b> automatycznie przejmuje wybraną zabawkę!).<br>
+                    • Kliknij maszynę narzędziem <b>🔍 Inspekcja</b> i użyj <b>⚡ Auto-ustaw sąsiednie podajniki</b>, aby błyskawicznie skonfigurować dostawę składników.
+                </div>
+                <div class="bg-zinc-900 p-2.5 border-2 border-zinc-700">
+                    <strong class="text-purple-400">2. Rozszerzenia i Sklep Detaliczny:</strong><br>
+                    • W zakładce <b>🔬 Rozszerzenia</b> odblokujesz 5 pakietów (11 zabawek) oraz powiększysz metraż hali fabrycznej.<br>
+                    • Kliknij <b>🚪 WYJDŹ DO SKLEPU</b> (lub zielone drzwi po prawej stronie fabryki), aby wyjść na ulicę i wejść do sklepu. Obsługuj dzieci, rodziców i kolekcjonerów!
+                </div>
+
+                <!-- Potwierdzenie resetu gry bez użycia alert/confirm -->
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-zinc-700">
+                    <div id="reset-confirm-box" class="flex items-center gap-2">
+                        <button onclick="showResetConfirm()" class="pixel-btn pixel-btn-red px-3 py-1 text-base">🗑️ Resetuj Zapis</button>
+                    </div>
+                    <button onclick="closeModal('modal-help')" class="pixel-btn pixel-btn-green px-4 py-1 text-lg">Zamknij</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * FABRYKA ZABAWEK TYCOON - ROZBUDOWANY SILNIK GRY 2D PIXEL ART
+ * ============================================================================
+ */
+
+// --- 1. SYSTEM DŹWIĘKU (WEB AUDIO API) ---
+class SoundFX {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    playTone(freq, type, duration, vol = 0.11, slideFreq = null) {
+        if (this.muted) return;
+        try {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideFreq) {
+                osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+    }
+
+    click() { this.playTone(540, 'square', 0.045, 0.07); }
+    build() { this.playTone(190, 'square', 0.11, 0.13, 360); }
+    demolish() { this.playTone(210, 'sawtooth', 0.16, 0.12, 75); }
+    craft() { this.playTone(460, 'triangle', 0.13, 0.09, 680); }
+    cash() {
+        this.playTone(987.77, 'square', 0.08, 0.11);
+        setTimeout(() => this.playTone(1318.51, 'square', 0.2, 0.11), 75);
+    }
+    wheelTick() { this.playTone(760, 'triangle', 0.03, 0.08); }
+    win() {
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 'square', 0.15, 0.11), i * 85);
+        });
+    }
+    alarm() {
+        this.playTone(210, 'sawtooth', 0.24, 0.14, 150);
+    }
+}
+const sfx = new SoundFX();
+
+function toggleMute() {
+    sfx.muted = !sfx.muted;
+    document.getElementById('btn-mute').textContent = sfx.muted ? '🔇' : '🔊';
+}
+
+// --- 2. SUROWCE (6), PAKIETY ROZSZERZEŃ (5) I ZABAWKI (11) ---
+const RESOURCES = {
+    wood:        { id: 'wood',        name: 'Drewno',      icon: '🪵', color: '#b45309', basePrice: 10 },
+    plastic:     { id: 'plastic',     name: 'Plastik',     icon: '🧱', color: '#0284c7', basePrice: 14 },
+    fabric:      { id: 'fabric',      name: 'Tkanina',     icon: '🧶', color: '#db2777', basePrice: 18 },
+    paint:       { id: 'paint',       name: 'Farba',       icon: '🎨', color: '#9333ea', basePrice: 12 },
+    metal:       { id: 'metal',       name: 'Metal',       icon: '⚙️', color: '#64748b', basePrice: 26 },
+    electronics: { id: 'electronics', name: 'Elektronika', icon: '🔌', color: '#059669', basePrice: 42 }
+};
+
+const EXPANSION_PACKS = [
+    {
+        id: 'starter',
+        name: 'Pakiet Startowy',
+        desc: 'Podstawowe drewniane, pluszowe i plastikowe zabawki na rozruch fabryki.',
+        cost: 0,
+        toys: ['train', 'bear', 'blocks']
+    },
+    {
+        id: 'classic',
+        name: 'Rozszerzenie I: Pracownia Klasyczna',
+        desc: 'Tradycyjne kolekcjonerskie lalki oraz rodzinne gry planszowe.',
+        cost: 450,
+        toys: ['doll', 'boardgame']
+    },
+    {
+        id: 'mechanical',
+        name: 'Rozszerzenie II: Warsztat Mechaniczny',
+        desc: 'Metalowe pojazdy wyścigowe i precyzyjne nakręcane roboty.',
+        cost: 1200,
+        toys: ['racecar', 'windup_robot']
+    },
+    {
+        id: 'electronics_lab',
+        name: 'Rozszerzenie III: Laboratorium Elektroniki',
+        desc: 'Zaawansowane pojazdy zdalnie sterowane RC oraz przenośne konsole.',
+        cost: 2800,
+        toys: ['rc_car', 'pixelboy']
+    },
+    {
+        id: 'deluxe',
+        name: 'Rozszerzenie IV: Seria Kolekcjonerska Deluxe',
+        desc: 'Ekskluzywne drony zwiadowcze i wieloelementowe zamki rycerskie.',
+        cost: 6000,
+        toys: ['drone', 'castle']
+    }
+];
+
+const TOYS = {
+    // 1. Pakiet Startowy
+    train: {
+        id: 'train', pack: 'starter',
+        name: 'Drewniany Pociąg', shortName: 'Pociąg',
+        recipe: { wood: 2, paint: 1 },
+        craftTime: 3.5, baseValue: 85, tier: 1
+    },
+    bear: {
+        id: 'bear', pack: 'starter',
+        name: 'Pluszowy Miś', shortName: 'Miś',
+        recipe: { fabric: 2, wood: 1 },
+        craftTime: 4.0, baseValue: 110, tier: 1
+    },
+    blocks: {
+        id: 'blocks', pack: 'starter',
+        name: 'Kolorowe Klocki', shortName: 'Klocki',
+        recipe: { plastic: 2, paint: 1 },
+        craftTime: 3.0, baseValue: 95, tier: 1
+    },
+    // 2. Rozszerzenie I
+    doll: {
+        id: 'doll', pack: 'classic',
+        name: 'Lalka Kolekcjonerska', shortName: 'Lalka',
+        recipe: { fabric: 2, plastic: 1, paint: 1 },
+        craftTime: 4.8, baseValue: 165, tier: 2
+    },
+    boardgame: {
+        id: 'boardgame', pack: 'classic',
+        name: 'Gra Planszowa', shortName: 'Planszówka',
+        recipe: { wood: 2, plastic: 1, paint: 1 },
+        craftTime: 4.5, baseValue: 155, tier: 2
+    },
+    // 3. Rozszerzenie II
+    racecar: {
+        id: 'racecar', pack: 'mechanical',
+        name: 'Autko Wyścigowe', shortName: 'Wyścigówka',
+        recipe: { plastic: 2, metal: 1 },
+        craftTime: 5.0, baseValue: 210, tier: 2
+    },
+    windup_robot: {
+        id: 'windup_robot', pack: 'mechanical',
+        name: 'Nakręcany Robot', shortName: 'Robot Mech',
+        recipe: { metal: 2, electronics: 1 },
+        craftTime: 5.8, baseValue: 275, tier: 3
+    },
+    // 4. Rozszerzenie III
+    rc_car: {
+        id: 'rc_car', pack: 'electronics_lab',
+        name: 'Auto Zdalnie Sterowane RC', shortName: 'Auto RC',
+        recipe: { plastic: 2, electronics: 1, metal: 1 },
+        craftTime: 6.5, baseValue: 360, tier: 3
+    },
+    pixelboy: {
+        id: 'pixelboy', pack: 'electronics_lab',
+        name: 'Konsola PixelBoy', shortName: 'PixelBoy',
+        recipe: { plastic: 1, electronics: 2, paint: 1 },
+        craftTime: 6.8, baseValue: 410, tier: 3
+    },
+    // 5. Rozszerzenie IV
+    drone: {
+        id: 'drone', pack: 'deluxe',
+        name: 'Dron Zwiadowczy', shortName: 'Dron',
+        recipe: { plastic: 1, electronics: 2, metal: 1, paint: 1 },
+        craftTime: 7.8, baseValue: 560, tier: 4
+    },
+    castle: {
+        id: 'castle', pack: 'deluxe',
+        name: 'Zamek Rycerski Deluxe', shortName: 'Zamek',
+        recipe: { wood: 2, plastic: 2, metal: 1, paint: 2 },
+        craftTime: 8.5, baseValue: 640, tier: 4
+    }
+};
+
+const BUILDINGS = {
+    belt:      { name: 'Taśma Produkcyjna', cost: 25,  icon: '➡️' },
+    spawner:   { name: 'Podajnik Surowców', cost: 120, icon: '📥' },
+    assembler: { name: 'Maszyna Montażowa', cost: 300, icon: '⚙️' },
+    packer:    { name: 'Pakowaczka Jakości',cost: 250, icon: '📦' },
+    output:    { name: 'Magazyn Wyrobów',   cost: 150, icon: '🏭' }
+};
+
+const HALL_SIZES = [
+    { level: 1, cols: 12, rows: 9,  cost: 0,    label: 'Mała Hala (12x9)' },
+    { level: 2, cols: 15, rows: 11, cost: 900,  label: 'Średnia Hala (15x11)' },
+    { level: 3, cols: 18, rows: 13, cost: 2600, label: 'Wielki Kombinat (18x13)' }
+];
+
+const TECH_UPGRADES = {
+    fastFeeders:    { id: 'fastFeeders',    name: 'Szybkie Podajniki (+50%)', desc: 'Podajniki wypuszczają surowce na taśmę o 50% szybciej.', cost: 650, icon: '⚡' },
+    qualityControl: { id: 'qualityControl', name: 'Kontrola Jakości (+40%)',  desc: 'Podnosi bazową wartość rynkową wszystkich zabawek o +40%.', cost: 1100, icon: '💎' },
+    logisticsPack:  { id: 'logisticsPack',  name: 'Pakiet Logistyczny (-25%)',desc: 'Obniża ceny surowców u dostawców o 25% na stałe.', cost: 850, icon: '📦' }
+};
+
+// Kierunki: 0: Prawo, 1: Dół, 2: Lewo, 3: Góra
+const DIRS = [
+    { dx: 1,  dy: 0,  name: 'PRAWO', arrow: '→' },
+    { dx: 0,  dy: 1,  name: 'DÓŁ',   arrow: '↓' },
+    { dx: -1, dy: 0,  name: 'LEWO',  arrow: '←' },
+    { dx: 0,  dy: -1, name: 'GÓRA',  arrow: '↑' }
+];
+
+// --- 3. PIXEL ART SPRITE MATRICES (8x8) DLA WSZYSTKICH 6 SUROWCÓW I 11 ZABAWEK ---
+const ITEM_SPRITES = {
+    // Surowce
+    wood: {
+        pal: { B: '#78350f', L: '#b45309', H: '#d97706' },
+        mat: ['........','.BBBBBB.','BLHHHHHB','BLLLLLLB','BLHHHHHB','.BBBBBB.','........','........']
+    },
+    plastic: {
+        pal: { B: '#0369a1', L: '#0ea5e9', H: '#7dd3fc' },
+        mat: ['........','..HHHH..','.BBBBBB.','.BLLLLB.','.BLLLLB.','.BBBBBB.','........','........']
+    },
+    fabric: {
+        pal: { B: '#9d174d', L: '#ec4899', H: '#fbcfe8' },
+        mat: ['........','.BBBBBB.','BLHLLHLB','BLLHLLLB','BLHLLHLB','.BBBBBB.','........','........']
+    },
+    paint: {
+        pal: { S: '#94a3b8', P: '#a855f7', L: '#e9d5ff', D: '#581c87' },
+        mat: ['..PPPP..','.PPLLLP.','.SSSSSS.','.SDDDDS.','.SDDDDS.','.SSSSSS.','........','........']
+    },
+    metal: {
+        pal: { D: '#334155', M: '#64748b', L: '#cbd5e1' },
+        mat: ['........','..LLLL..','.MMMMMM.','DMMMMMMD','DDDDDDDD','........','........','........']
+    },
+    electronics: {
+        pal: { G: '#065f46', L: '#10b981', Y: '#fbbf24' },
+        mat: ['........','.GGGGGG.','GYLLLLYG','GLYYYYLG','GYLLLLYG','.GGGGGG.','........','........']
+    },
+
+    // 11 Zabawek
+    train: {
+        pal: { R: '#dc2626', Y: '#f59e0b', B: '#1e293b', W: '#94a3b8' },
+        mat: ['....BB..','...RRRR.','.RRRRRR.','YRRRRRRY','YRRRRRRY','.WW..WW.','........','........']
+    },
+    bear: {
+        pal: { B: '#78350f', L: '#b45309', T: '#fde68a', K: '#111827' },
+        mat: ['.BB..BB.','.BLLLLB.','BLKLLKLB','.BLTTLB.','.BLLLLB.','BLLTTLLB','.BB..BB.','........']
+    },
+    blocks: {
+        pal: { R: '#ef4444', B: '#3b82f6', Y: '#facc15', G: '#10b981' },
+        mat: ['........','..YYYY..','..YYYY..','.RRRRBB.','.RRRRBB.','GGGGYYYY','GGGGYYYY','........']
+    },
+    doll: {
+        pal: { H: '#facc15', S: '#fed7aa', D: '#ec4899', L: '#fbcfe8', K: '#111827' },
+        mat: ['..HHHH..','.HSSSSHH','.HSKSKSH','..DDDD..','.LDDDDL.','.DDDDDD.','..S..S..','........']
+    },
+    boardgame: {
+        pal: { B: '#78350f', W: '#fef3c7', R: '#ef4444', G: '#3b82f6' },
+        mat: ['........','.BBBBBB.','BWRGWRGB','BGWRGWRB','BWRGWRGB','.BBBBBB.','........','........']
+    },
+    racecar: {
+        pal: { R: '#ef4444', W: '#ffffff', B: '#111827', S: '#94a3b8' },
+        mat: ['........','...SS...','.RRRRRR.','RRWWWWWR','RRRRRRRR','.BB..BB.','........','........']
+    },
+    windup_robot: {
+        pal: { Y: '#facc15', M: '#64748b', L: '#cbd5e1', E: '#ef4444' },
+        mat: ['...YY...','..LLLL..','.LELLEL.','..LLLL..','.MMMMMM.','.MLMMLM.','..M..M..','........']
+    },
+    rc_car: {
+        pal: { A: '#38bdf8', R: '#f97316', W: '#e0f2fe', B: '#0f172a' },
+        mat: ['......A.','.....A..','..RRRR..','.RWWWWR.','RRRRRRRR','.BB..BB.','........','........']
+    },
+    pixelboy: {
+        pal: { G: '#cbd5e1', S: '#10b981', D: '#064e3b', B: '#1e293b', R: '#ef4444' },
+        mat: ['.GGGGGG.','.GSSSSG.','.GSDDSG.','.GSSSSG.','.GGGGGG.','.GBGGRG.','.GGGGGG.','........']
+    },
+    drone: {
+        pal: { B: '#38bdf8', D: '#1e293b', L: '#94a3b8', R: '#ef4444' },
+        mat: ['BB....BB','.D....D.','..LLLL..','.LLRLLL.','..LLLL..','.D....D.','BB....BB','........']
+    },
+    castle: {
+        pal: { S: '#94a3b8', L: '#cbd5e1', R: '#dc2626', W: '#451a03' },
+        mat: ['R......R','L.L..L.L','LLLLLLLL','LSLSSLSL','LLLLLLLL','LLWWWWLL','LLWWWWLL','........']
+    }
+};
+
+// --- 4. STAN GRY ---
+let state = {
+    money: 2400,
+    day: 1,
+    timeMinutes: 8 * 60, // 08:00
+    scene: 'factory', // 'factory' | 'shop'
+    activeRecipe: 'train', // Aktywna receptura z paska zabawek!
+    unlockedPacks: ['starter'],
+    hallLevel: 1,
+    gridCols: 12,
+    gridRows: 9,
+    tech: {
+        fastFeeders: false,
+        qualityControl: false,
+        logisticsPack: false
+    },
+    resources: {
+        wood: 28,
+        plastic: 20,
+        fabric: 14,
+        paint: 18,
+        metal: 10,
+        electronics: 8
+    },
+    marketPrices: {
+        wood: 10,
+        plastic: 14,
+        fabric: 18,
+        paint: 12,
+        metal: 26,
+        electronics: 42
+    },
+    autoBuyResources: false,
+    deliveries: [],
+    inventory: {
+        train: 2, bear: 1, blocks: 1,
+        doll: 0, boardgame: 0,
+        racecar: 0, windup_robot: 0,
+        rc_car: 0, pixelboy: 0,
+        drone: 0, castle: 0
+    },
+    grid: [],
+    itemsOnBelts: [],
+    shop: {
+        autoRestock: true,
+        shelves: {},
+        upgrades: {
+            marketing: 1,
+            decor: 1,
+            capacity: 1
+        }
+    },
+    wheel: {
+        freeSpinAvailable: true,
+        lastFreeDay: 1
+    },
+    buffs: {
+        speedBoost: 0,
+        customerRush: 0
+    },
+    stats: {
+        totalSold: 0,
+        totalProduced: 0,
+        totalRevenue: 0,
+        totalExpenses: 0
+    }
+};
+
+// Inicjalizacja półek sklepowych dla wszystkich 11 zabawek
+function initShopShelves() {
+    Object.values(TOYS).forEach(toy => {
+        if (!state.shop.shelves[toy.id]) {
+            state.shop.shelves[toy.id] = {
+                stock: toy.id === 'train' ? 2 : (toy.id === 'bear' ? 1 : 0),
+                price: Math.round(toy.baseValue * 1.15)
+            };
+        }
+    });
+}
+
+// Klienci w sklepie
+let customers = [];
+let customerSpawnTimer = 2.0;
+let floatingTexts = [];
+
+// Narzędzia w fabryce
+let currentTool = 'inspect';
+let currentDir = 0;
+let selectedCell = null;
+let hoverCell = null;
+let activeExpansionTab = 'packs';
+
+// --- 5. POMOCNICZE FUNKCJE ODBLOKOWANYCH ZABAWEK I CEN ---
+function isToyUnlocked(toyId) {
+    const toy = TOYS[toyId];
+    return toy && state.unlockedPacks.includes(toy.pack);
+}
+
+function getUnlockedToys() {
+    return Object.values(TOYS).filter(t => isToyUnlocked(t.id));
+}
+
+function getEffectiveToyBaseValue(toyId) {
+    const base = TOYS[toyId].baseValue;
+    return state.tech.qualityControl ? Math.round(base * 1.4) : base;
+}
+
+function spendMoney(amount) {
+    state.money -= amount;
+    state.stats.totalExpenses += amount;
+}
+
+function earnMoney(amount) {
+    state.money += amount;
+    state.stats.totalRevenue += amount;
+}
+
+// --- 6. INICJALIZACJA STARTOWEJ FABRYKI ---
+function initDefaultFactory() {
+    state.gridCols = 12;
+    state.gridRows = 9;
+    state.grid = Array.from({ length: state.gridRows }, () => Array(state.gridCols).fill(null));
+
+    // Działająca linia startowa dla Drewnianych Pociągów (Drewno + Farba -> Montaż -> Pakowaczka -> Magazyn)
+    state.grid[4][1] = createMachine('spawner', 0, { resource: 'wood' });
+    state.grid[4][2] = createMachine('belt', 0);
+    state.grid[3][3] = createMachine('spawner', 1, { resource: 'paint' }); // Podaje farbę z góry do montażu
+    state.grid[4][3] = createMachine('assembler', 0, { recipe: 'train' });
+    state.grid[4][4] = createMachine('belt', 0);
+    state.grid[4][5] = createMachine('packer', 0);
+    state.grid[4][6] = createMachine('belt', 0);
+    state.grid[4][7] = createMachine('output', 0);
+}
+
+function createMachine(type, dir, extra = {}) {
+    return {
+        type,
+        dir,
+        level: 1,
+        broken: false,
+        buffer: {},
+        progress: 0,
+        working: false,
+        resource: extra.resource || 'wood',
+        recipe: extra.recipe || state.activeRecipe || 'train',
+        spawnTimer: 0
+    };
+}
+
+// --- 7. RENDEROWANIE MINI-IKON PIXEL ART DO ELEMENTÓW HTML ---
+function createPixelIconDataURL(spriteKey, scale = 3) {
+    const sp = ITEM_SPRITES[spriteKey];
+    if (!sp) return '';
+    const c = document.createElement('canvas');
+    c.width = 8 * scale;
+    c.height = 8 * scale;
+    const xCtx = c.getContext('2d');
+    for (let r = 0; r < sp.mat.length; r++) {
+        for (let col = 0; col < sp.mat[r].length; col++) {
+            const ch = sp.mat[r][col];
+            if (ch !== '.' && sp.pal[ch]) {
+                xCtx.fillStyle = sp.pal[ch];
+                xCtx.fillRect(col * scale, r * scale, scale, scale);
+            }
+        }
+    }
+    return c.toDataURL();
+}
+
+const iconCache = {};
+function getIconImg(spriteKey, sizeClass = 'w-6 h-6') {
+    if (!iconCache[spriteKey]) {
+        iconCache[spriteKey] = createPixelIconDataURL(spriteKey, 4);
+    }
+    return `<img src="${iconCache[spriteKey]}" alt="${spriteKey}" class="${sizeClass} inline-block pixelated" style="image-rendering: pixelated;">`;
+}
+
+// --- 8. PASEK ZABAWEK (AKTYWNA RECEPTURA) I SZYBKA LINIA ---
+function renderActiveToyBar() {
+    const strip = document.getElementById('toy-selector-strip');
+    if (!strip) return;
+    strip.innerHTML = '';
+
+    const unlocked = getUnlockedToys();
+    if (!isToyUnlocked(state.activeRecipe) && unlocked.length > 0) {
+        state.activeRecipe = unlocked[0].id;
+    }
+
+    unlocked.forEach(toy => {
+        const isActive = state.activeRecipe === toy.id;
+        const val = getEffectiveToyBaseValue(toy.id);
+        const reqHtml = Object.entries(toy.recipe)
+            .map(([rId, qty]) => `${qty}${RESOURCES[rId].icon}`)
+            .join(' ');
+
+        const btn = document.createElement('button');
+        btn.onclick = () => selectActiveRecipe(toy.id);
+        btn.className = `pixel-btn px-2 py-1 text-left shrink-0 flex items-center gap-2 ${isActive ? 'pixel-btn-active' : 'bg-zinc-800'}`;
+        btn.title = `${toy.name} - Kliknij, aby ustawić jako aktywną recepturę budowy`;
+        btn.innerHTML = `
+            ${getIconImg(toy.id, 'w-7 h-7')}
+            <div class="leading-tight">
+                <div class="font-bold text-sm sm:text-base whitespace-nowrap">${toy.shortName} <span class="text-emerald-300">$${val}</span></div>
+                <div class="text-xs text-zinc-200 whitespace-nowrap">${reqHtml}</div>
+            </div>
+        `;
+        strip.appendChild(btn);
+    });
+
+    // Przycisk "+ Więcej zabawek" na końcu paska
+    if (state.unlockedPacks.length < EXPANSION_PACKS.length) {
+        const moreBtn = document.createElement('button');
+        moreBtn.onclick = () => openModal('modal-expansions');
+        moreBtn.className = 'pixel-btn pixel-btn-purple px-2.5 py-1.5 text-sm sm:text-base shrink-0 font-bold';
+        moreBtn.innerHTML = '➕ Odblokuj więcej';
+        strip.appendChild(moreBtn);
+    }
+
+    // Aktualizacja kosztu Szybkiej Linii dla aktywnej zabawki
+    const activeToy = TOYS[state.activeRecipe];
+    if (activeToy) {
+        const cost = calculateQuickLineCost(activeToy);
+        document.getElementById('quick-line-cost').textContent = cost;
+    }
+
+    highlightNeededResourcesInHUD();
+}
+
+function selectActiveRecipe(toyId) {
+    sfx.click();
+    state.activeRecipe = toyId;
+    renderActiveToyBar();
+    showToast(`Aktywna receptura: ${TOYS[toyId].name}`, 'info');
+}
+
+function highlightNeededResourcesInHUD() {
+    const activeToy = TOYS[state.activeRecipe];
+    const needed = activeToy ? Object.keys(activeToy.recipe) : [];
+    Object.keys(RESOURCES).forEach(rId => {
+        const el = document.getElementById(`hud-res-${rId}`);
+        if (el) {
+            if (needed.includes(rId)) el.classList.add('res-needed-highlight');
+            else el.classList.remove('res-needed-highlight');
+        }
+    });
+}
+
+function calculateQuickLineCost(toy) {
+    const numIngredients = Object.keys(toy.recipe).length;
+    // N podajników ($120) + 2 taśmy ($25) + 1 montaż ($300) + 1 pakowaczka ($250) + 1 magazyn ($150)
+    return numIngredients * BUILDINGS.spawner.cost + 2 * BUILDINGS.belt.cost + BUILDINGS.assembler.cost + BUILDINGS.packer.cost + BUILDINGS.output.cost;
+}
+
+/**
+ * Automatycznie buduje kompletną, działającą linię produkcyjną dla wybranej zabawki
+ * w pierwszym wolnym miejscu siatki fabrycznej.
+ */
+function autoBuildQuickLine() {
+    const toy = TOYS[state.activeRecipe];
+    if (!toy) return;
+
+    const totalCost = calculateQuickLineCost(toy);
+    if (state.money < totalCost) {
+        sfx.alarm();
+        showToast(`Brak gotówki na Szybką Linię! Potrzebujesz $${totalCost}.`, 'error');
+        return;
+    }
+
+    const ingredients = Object.keys(toy.recipe); // 2, 3 lub 4 składniki
+    const K = ingredients.length;
+
+    // Szukamy wolnego prostokąta o szerokości 6 pól (x0 .. x0+5) i wysokości 3 pól (r-1 .. r+1)
+    let found = null;
+    for (let r = 1; r <= state.gridRows - 2; r++) {
+        for (let x0 = 0; x0 <= state.gridCols - 6; x0++) {
+            // Unikamy zasłonięcia drzwi wyjściowych na prawej krawędzi (x = gridCols - 1, y = floor(gridRows/2))
+            const exitY = Math.floor(state.gridRows / 2);
+            if (x0 + 5 === state.gridCols - 1 && Math.abs(r - exitY) <= 1) continue;
+
+            // Sprawdzamy pola wymagane przez blueprint
+            const cellsToCheck = [
+                [x0, r], [x0 + 1, r], [x0 + 2, r], [x0 + 3, r], [x0 + 4, r], [x0 + 5, r]
+            ];
+            if (K >= 2) cellsToCheck.push([x0 + 2, r - 1]);
+            if (K >= 3) cellsToCheck.push([x0 + 2, r + 1]);
+            if (K >= 4) cellsToCheck.push([x0 + 1, r - 1]);
+
+            const allFree = cellsToCheck.every(([cx, cy]) => state.grid[cy][cx] === null);
+            if (allFree) {
+                found = { x0, r };
+                break;
+            }
+        }
+        if (found) break;
+    }
+
+    if (!found) {
+        sfx.alarm();
+        showToast('Brak wolnego miejsca w hali (potrzebne 6x3 pola)! Powiększ halę w Rozszerzeniach.', 'error');
+        return;
+    }
+
+    const { x0, r } = found;
+    spendMoney(totalCost);
+
+    // Główny ciąg poziomy (wiersz r)
+    state.grid[r][x0]     = createMachine('spawner', 0, { resource: ingredients[0] });
+    state.grid[r][x0 + 1] = createMachine('belt', 0);
+    state.grid[r][x0 + 2] = createMachine('assembler', 0, { recipe: toy.id });
+    state.grid[r][x0 + 3] = createMachine('belt', 0);
+    state.grid[r][x0 + 4] = createMachine('packer', 0);
+    state.grid[r][x0 + 5] = createMachine('output', 0);
+
+    // Dodatkowe podajniki dla składników 2, 3 i 4
+    if (K >= 2) {
+        state.grid[r - 1][x0 + 2] = createMachine('spawner', 1, { resource: ingredients[1] }); // W dół do montażu
+    }
+    if (K >= 3) {
+        state.grid[r + 1][x0 + 2] = createMachine('spawner', 3, { resource: ingredients[2] }); // W górę do montażu
+    }
+    if (K >= 4) {
+        state.grid[r - 1][x0 + 1] = createMachine('spawner', 1, { resource: ingredients[3] }); // W dół na taśmę (x0+1, r)
+    }
+
+    sfx.win();
+    updateHUD();
+    showToast(`Zbudowano kompletną linię: ${toy.name} (-$${totalCost})!`, 'success');
+}
+
+// --- 9. ZARZĄDZANIE INTERFEJSEM I POWIADOMIENIAMI ---
+function showToast(msg, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    const colors = {
+        info: 'border-sky-500 text-sky-200',
+        success: 'border-emerald-500 text-emerald-200',
+        warn: 'border-amber-500 text-amber-200',
+        error: 'border-red-500 text-red-200'
+    };
+    el.className = `pixel-box px-3 py-1 text-base border-l-4 ${colors[type] || colors.info} transition-opacity duration-300`;
+    el.textContent = msg;
+    container.appendChild(el);
+    if (container.children.length > 4) {
+        container.removeChild(container.firstChild);
+    }
+    setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+    }, 3600);
+}
+
+function addFloatingText(x, y, text, color = '#fbbf24') {
+    floatingTexts.push({ x, y, text, color, life: 1.4 });
+}
+
+function updateHUD() {
+    document.getElementById('hud-money').textContent = Math.floor(state.money);
+    document.getElementById('hud-day').textContent = state.day;
+
+    const hrs = Math.floor(state.timeMinutes / 60) % 24;
+    const mins = Math.floor(state.timeMinutes % 60);
+    document.getElementById('hud-time').textContent =
+        `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+
+    Object.keys(RESOURCES).forEach(rId => {
+        const el = document.getElementById(`res-${rId}`);
+        if (el) el.textContent = state.resources[rId];
+    });
+
+    const totalInv = Object.values(state.inventory).reduce((a, b) => a + b, 0);
+    document.getElementById('hud-total-inv').textContent = totalInv;
+
+    // Buffy
+    const buffsEl = document.getElementById('hud-buffs');
+    buffsEl.innerHTML = '';
+    if (state.buffs.speedBoost > 0) {
+        buffsEl.innerHTML += `<span class="bg-amber-600/30 border border-amber-500 px-1.5 py-0.5 text-amber-300">⚡2x Prod: ${Math.ceil(state.buffs.speedBoost)}s</span>`;
+    }
+    if (state.buffs.customerRush > 0) {
+        buffsEl.innerHTML += `<span class="bg-pink-600/30 border border-pink-500 px-1.5 py-0.5 text-pink-300">⭐VIP Sklep: ${Math.ceil(state.buffs.customerRush)}s</span>`;
+    }
+
+    const btnWheel = document.getElementById('btn-wheel');
+    const badge = document.getElementById('wheel-badge');
+    if (state.wheel.freeSpinAvailable) {
+        btnWheel.classList.add('free-spin-glow');
+        badge.classList.remove('hidden');
+    } else {
+        btnWheel.classList.remove('free-spin-glow');
+        badge.classList.add('hidden');
+    }
+}
+
+// --- 10. PRZEŁĄCZANIE WIDOKU: FABRYKA <-> SKLEP ---
+function toggleScene() {
+    sfx.click();
+    closeInspector();
+    if (state.scene === 'factory') {
+        state.scene = 'shop';
+        document.getElementById('switch-view-icon').textContent = '🏭';
+        document.getElementById('switch-view-text').textContent = 'WRÓĆ DO FABRYKI';
+        document.getElementById('factory-toolbar').classList.add('hidden');
+        document.getElementById('active-toy-bar').classList.add('hidden');
+        document.getElementById('shop-ui-overlay').classList.remove('hidden');
+        document.getElementById('chk-auto-restock').checked = state.shop.autoRestock;
+        renderShopUI();
+        showToast('Wyszedłeś z fabryki i wszedłeś do Sklepu Firmowego!', 'info');
+    } else {
+        state.scene = 'factory';
+        document.getElementById('switch-view-icon').textContent = '🚪';
+        document.getElementById('switch-view-text').textContent = 'WYJDŹ DO SKLEPU';
+        document.getElementById('factory-toolbar').classList.remove('hidden');
+        document.getElementById('active-toy-bar').classList.remove('hidden');
+        document.getElementById('shop-ui-overlay').classList.add('hidden');
+        renderActiveToyBar();
+        showToast('Powrót na halę produkcyjną fabryki.', 'info');
+    }
+}
+
+// --- 11. BUDOWANIE, INSPEKCJA I AUTO-USTAWIANIE PODAJNIKÓW ---
+function selectTool(tool) {
+    sfx.click();
+    currentTool = tool;
+    document.querySelectorAll('#factory-toolbar button[data-tool]').forEach(btn => {
+        if (btn.dataset.tool === tool) btn.classList.add('pixel-btn-active');
+        else btn.classList.remove('pixel-btn-active');
+    });
+    if (tool !== 'inspect') closeInspector();
+}
+
+function rotateTool() {
+    sfx.click();
+    currentDir = (currentDir + 1) % 4;
+    document.getElementById('tool-dir-label').textContent = DIRS[currentDir].name;
+
+    if (currentTool === 'inspect' && selectedCell) {
+        const m = state.grid[selectedCell.y]?.[selectedCell.x];
+        if (m) {
+            m.dir = (m.dir + 1) % 4;
+            openInspector(selectedCell.x, selectedCell.y);
+        }
+    }
+}
+
+window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'r') rotateTool();
+    if (e.key === 'Escape') {
+        closeInspector();
+        closeModal('modal-expansions');
+        closeModal('modal-suppliers');
+        closeModal('modal-wheel');
+        closeModal('modal-help');
+    }
+});
+
+function handleFactoryGridClick(gx, gy) {
+    if (gx < 0 || gx >= state.gridCols || gy < 0 || gy >= state.gridRows) return;
+
+    const exitY = Math.floor(state.gridRows / 2);
+    if (gx === state.gridCols - 1 && gy === exitY && !state.grid[gy][gx] && currentTool === 'inspect') {
+        toggleScene();
+        return;
+    }
+
+    const existing = state.grid[gy][gx];
+
+    if (currentTool === 'inspect') {
+        sfx.click();
+        if (existing) {
+            selectedCell = { x: gx, y: gy };
+            openInspector(gx, gy);
+        } else {
+            closeInspector();
+        }
+        return;
+    }
+
+    if (currentTool === 'demolish') {
+        if (existing) {
+            const refund = Math.floor(BUILDINGS[existing.type].cost * 0.5);
+            earnMoney(refund);
+            state.grid[gy][gx] = null;
+            state.itemsOnBelts = state.itemsOnBelts.filter(it => Math.round(it.x) !== gx || Math.round(it.y) !== gy);
+            sfx.demolish();
+            showToast(`Wyburzono: ${BUILDINGS[existing.type].name} (+$${refund})`, 'warn');
+            if (selectedCell && selectedCell.x === gx && selectedCell.y === gy) closeInspector();
+            updateHUD();
+        }
+        return;
+    }
+
+    const bInfo = BUILDINGS[currentTool];
+    if (!bInfo) return;
+
+    if (existing) {
+        if (existing.type === currentTool) {
+            existing.dir = currentDir;
+            sfx.click();
+        } else {
+            showToast('To pole jest już zajęte! Użyj narzędzia Usuń.', 'error');
+        }
+        return;
+    }
+
+    if (state.money < bInfo.cost) {
+        sfx.alarm();
+        showToast(`Brak gotówki! Potrzebujesz $${bInfo.cost}.`, 'error');
+        return;
+    }
+
+    spendMoney(bInfo.cost);
+
+    // Nowa maszyna montażowa automatycznie otrzymuje aktywną recepturę z paska zabawek!
+    const extra = {};
+    if (currentTool === 'assembler') {
+        extra.recipe = state.activeRecipe;
+    } else if (currentTool === 'spawner') {
+        // Domyślnie ustaw pierwszy składnik aktywnej receptury
+        const toy = TOYS[state.activeRecipe];
+        extra.resource = toy ? Object.keys(toy.recipe)[0] : 'wood';
+    }
+
+    state.grid[gy][gx] = createMachine(currentTool, currentDir, extra);
+    sfx.build();
+    updateHUD();
+
+    if (currentTool === 'spawner' || currentTool === 'assembler') {
+        selectedCell = { x: gx, y: gy };
+        openInspector(gx, gy);
+    }
+}
+
+function openInspector(gx, gy) {
+    const m = state.grid[gy]?.[gx];
+    if (!m) return;
+    const panel = document.getElementById('inspector-panel');
+    const title = document.getElementById('insp-title');
+    const content = document.getElementById('insp-content');
+
+    const bInfo = BUILDINGS[m.type];
+    title.textContent = `${bInfo.icon} ${bInfo.name} (P.${m.level})`;
+
+    let html = `
+        <div class="flex justify-between items-center bg-zinc-900 px-2 py-1 border border-zinc-700">
+            <span>Kierunek wyjścia:</span>
+            <button onclick="rotateSelectedMachine()" class="pixel-btn px-2 py-0.5 text-amber-300">
+                ${DIRS[m.dir].arrow} ${DIRS[m.dir].name} (R)
+            </button>
+        </div>
+    `;
+
+    if (m.broken) {
+        const repairCost = 75 * m.level;
+        html += `
+            <div class="bg-red-950/80 border-2 border-red-500 p-2 text-red-200">
+                ⚠️ <strong>AWARIA MASZYNY!</strong> Produkcja zatrzymana.
+                <button onclick="repairMachine()" class="pixel-btn pixel-btn-amber w-full mt-1.5 py-1 font-bold">
+                    🔧 Napraw ($${repairCost})
+                </button>
+            </div>
+        `;
+    }
+
+    if (m.type === 'spawner') {
+        const activeToyReqs = Object.keys(TOYS[state.activeRecipe]?.recipe || {});
+        html += `<div class="text-zinc-300 text-sm">Wybierz podawany surowiec (★ = potrzebny do aktywnej zabawki):</div><div class="grid grid-cols-2 gap-1.5">`;
+        Object.values(RESOURCES).forEach(res => {
+            const active = m.resource === res.id ? 'pixel-btn-active' : '';
+            const star = activeToyReqs.includes(res.id) ? '★' : '';
+            html += `<button onclick="setSpawnerResource('${res.id}')" class="pixel-btn ${active} py-1 px-2 text-base justify-start">
+                ${res.icon} ${res.name} <span class="text-amber-300">${star}</span>
+            </button>`;
+        });
+        html += `</div>`;
+    }
+
+    if (m.type === 'assembler') {
+        const unlocked = getUnlockedToys();
+        html += `
+            <button onclick="autoConfigureAdjacentFeeders(${gx}, ${gy})" class="pixel-btn pixel-btn-green w-full py-1.5 font-bold text-base" title="Automatycznie ustawia sąsiednie i podłączone podajniki pod wybraną zabawkę">
+                ⚡ Auto-ustaw sąsiednie podajniki
+            </button>
+            <div class="text-zinc-300 text-sm mt-1">Wybierz produkowaną zabawkę (1 kliknięcie):</div>
+            <div class="grid grid-cols-1 gap-1 max-h-48 overflow-y-auto pr-1">
+        `;
+        unlocked.forEach(toy => {
+            const active = m.recipe === toy.id ? 'pixel-btn-active' : '';
+            const reqText = Object.entries(toy.recipe).map(([r, qty]) => `${qty}${RESOURCES[r].icon}`).join(' ');
+            const val = getEffectiveToyBaseValue(toy.id);
+            html += `<button onclick="setAssemblerRecipe('${toy.id}')" class="pixel-btn ${active} w-full justify-between py-1 px-2 text-base">
+                <span class="flex items-center gap-1.5">${getIconImg(toy.id, 'w-5 h-5')} ${toy.shortName}</span>
+                <span class="text-xs text-zinc-200">${reqText} | <strong class="text-emerald-300">$${val}</strong></span>
+            </button>`;
+        });
+        html += `</div>`;
+
+        const toy = TOYS[m.recipe];
+        const bufText = Object.entries(toy.recipe).map(([r, req]) => {
+            const have = m.buffer[r] || 0;
+            return `${RESOURCES[r].icon} ${have}/${req}`;
+        }).join(' | ');
+        html += `<div class="bg-zinc-900 p-1.5 border border-zinc-700 text-sm text-center text-sky-300">
+            Bufor surowców: <strong>${bufText}</strong>
+        </div>`;
+    }
+
+    if (m.type === 'packer') {
+        const bonus = 35 + (m.level - 1) * 15;
+        html += `<div class="bg-zinc-900 p-2 border border-zinc-700 text-sm text-emerald-300">
+            Pakuje zabawki w pudełka prezentowe, zwiększając wartość o <strong>+${bonus}%</strong>!
+        </div>`;
+    }
+
+    if (m.level < 5) {
+        const upgCost = Math.floor(BUILDINGS[m.type].cost * 1.4 * m.level);
+        html += `
+            <button onclick="upgradeSelectedMachine()" class="pixel-btn pixel-btn-amber w-full py-1 mt-1 font-bold">
+                ⬆️ Ulepsz do Poz. ${m.level + 1} ($${upgCost})
+            </button>
+        `;
+    } else {
+        html += `<div class="text-center text-amber-400 text-sm pt-1">★ MAKSYMALNY POZIOM ★</div>`;
+    }
+
+    content.innerHTML = html;
+    panel.classList.remove('hidden');
+}
+
+/**
+ * Znajduje wszystkie podajniki podłączone bezpośrednio lub przez krótkie taśmociągi
+ * do wybranej Maszyny Montażowej i automatycznie przypisuje im wymagane surowce.
+ */
+function autoConfigureAdjacentFeeders(ax, ay) {
+    const assembler = state.grid[ay]?.[ax];
+    if (!assembler || assembler.type !== 'assembler') return;
+
+    const toy = TOYS[assembler.recipe];
+    const reqIngredients = Object.keys(toy.recipe);
+
+    // BFS wstecz od maszyny montażowej po taśmach aby znaleźć zasilające ją podajniki
+    const visited = new Set([`${ax},${ay}`]);
+    const queue = [{ x: ax, y: ay, depth: 0 }];
+    const foundFeeders = [];
+
+    while (queue.length > 0) {
+        const curr = queue.shift();
+        if (curr.depth >= 5) continue;
+
+        DIRS.forEach((d, dirIdx) => {
+            const nx = curr.x - d.dx; // Patrzymy na sąsiada, który celuje w curr
+            const ny = curr.y - d.dy;
+            const key = `${nx},${ny}`;
+            if (visited.has(key)) return;
+            if (nx < 0 || nx >= state.gridCols || ny < 0 || ny >= state.gridRows) return;
+
+            const neighbor = state.grid[ny][nx];
+            if (!neighbor) return;
+
+            // Czy sąsiad jest skierowany w stronę curr?
+            const nDir = DIRS[neighbor.dir];
+            if (nx + nDir.dx === curr.x && ny + nDir.dy === curr.y) {
+                visited.add(key);
+                if (neighbor.type === 'spawner') {
+                    foundFeeders.push(neighbor);
+                } else if (neighbor.type === 'belt') {
+                    queue.push({ x: nx, y: ny, depth: curr.depth + 1 });
+                }
+            }
+        });
+    }
+
+    if (foundFeeders.length === 0) {
+        sfx.alarm();
+        showToast('Nie znaleziono podajników podłączonych do tej maszyny!', 'warn');
+        return;
+    }
+
+    foundFeeders.forEach((feeder, idx) => {
+        feeder.resource = reqIngredients[idx % reqIngredients.length];
+    });
+
+    sfx.win();
+    showToast(`Skonfigurowano ${foundFeeders.length} podajnik(i) dla: ${toy.name}!`, 'success');
+}
+
+function closeInspector() {
+    selectedCell = null;
+    document.getElementById('inspector-panel').classList.add('hidden');
+}
+
+function rotateSelectedMachine() {
+    if (!selectedCell) return;
+    const m = state.grid[selectedCell.y]?.[selectedCell.x];
+    if (m) {
+        sfx.click();
+        m.dir = (m.dir + 1) % 4;
+        openInspector(selectedCell.x, selectedCell.y);
+    }
+}
+
+function setSpawnerResource(resId) {
+    if (!selectedCell) return;
+    const m = state.grid[selectedCell.y]?.[selectedCell.x];
+    if (m && m.type === 'spawner') {
+        sfx.click();
+        m.resource = resId;
+        openInspector(selectedCell.x, selectedCell.y);
+    }
+}
+
+function setAssemblerRecipe(toyId) {
+    if (!selectedCell) return;
+    const m = state.grid[selectedCell.y]?.[selectedCell.x];
+    if (m && m.type === 'assembler') {
+        sfx.click();
+        m.recipe = toyId;
+        m.buffer = {};
+        m.progress = 0;
+        state.activeRecipe = toyId;
+        renderActiveToyBar();
+        openInspector(selectedCell.x, selectedCell.y);
+    }
+}
+
+function upgradeSelectedMachine() {
+    if (!selectedCell) return;
+    const m = state.grid[selectedCell.y]?.[selectedCell.x];
+    if (!m || m.level >= 5) return;
+    const cost = Math.floor(BUILDINGS[m.type].cost * 1.4 * m.level);
+    if (state.money < cost) {
+        sfx.alarm();
+        showToast(`Brak gotówki ($${cost})!`, 'error');
+        return;
+    }
+    spendMoney(cost);
+    m.level++;
+    sfx.win();
+    showToast(`Ulepszono ${BUILDINGS[m.type].name} do poziomu ${m.level}!`, 'success');
+    updateHUD();
+    openInspector(selectedCell.x, selectedCell.y);
+}
+
+function repairMachine() {
+    if (!selectedCell) return;
+    const m = state.grid[selectedCell.y]?.[selectedCell.x];
+    if (!m || !m.broken) return;
+    const cost = 75 * m.level;
+    if (state.money < cost) {
+        sfx.alarm();
+        showToast(`Brak gotówki ($${cost})!`, 'error');
+        return;
+    }
+    spendMoney(cost);
+    m.broken = false;
+    sfx.build();
+    showToast('Maszyna naprawiona!', 'success');
+    updateHUD();
+    openInspector(selectedCell.x, selectedCell.y);
+}
+
+// --- 12. ROZSZERZENIA ZABAWEK, ROZBUDOWA HALI I TECHNOLOGIE ---
+function switchExpansionTab(tab) {
+    sfx.click();
+    activeExpansionTab = tab;
+    document.getElementById('tab-btn-packs').classList.toggle('pixel-btn-active', tab === 'packs');
+    document.getElementById('tab-btn-hall').classList.toggle('pixel-btn-active', tab === 'hall');
+    renderExpansionsModal();
+}
+
+function renderExpansionsModal() {
+    const body = document.getElementById('expansions-body');
+    if (!body) return;
+    body.innerHTML = '';
+
+    if (activeExpansionTab === 'packs') {
+        EXPANSION_PACKS.forEach(pack => {
+            const unlocked = state.unlockedPacks.includes(pack.id);
+            const toysHtml = pack.toys.map(tId => {
+                const t = TOYS[tId];
+                const req = Object.entries(t.recipe).map(([r, q]) => `${q}${RESOURCES[r].icon}`).join(' ');
+                const val = getEffectiveToyBaseValue(tId);
+                return `
+                    <div class="bg-zinc-950 border border-zinc-700 p-2 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            ${getIconImg(tId, 'w-8 h-8')}
+                            <div>
+                                <div class="font-bold text-base text-amber-200">${t.name}</div>
+                                <div class="text-sm text-zinc-400">Składniki: ${req} | Czas: ${t.craftTime}s</div>
+                            </div>
+                        </div>
+                        <div class="text-emerald-400 font-bold text-lg">$${val}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const card = document.createElement('div');
+            card.className = `bg-zinc-900 border-2 ${unlocked ? 'border-emerald-600/70' : 'border-purple-600/70'} p-3`;
+            card.innerHTML = `
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                    <div>
+                        <h3 class="font-bold text-xl ${unlocked ? 'text-emerald-400' : 'text-purple-300'}">${pack.name}</h3>
+                        <p class="text-zinc-400 text-base">${pack.desc}</p>
+                    </div>
+                    ${unlocked
+                        ? `<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-3 py-1 font-bold">✅ ODBLOKOWANE</span>`
+                        : `<button onclick="unlockExpansionPack('${pack.id}')" class="pixel-btn pixel-btn-purple px-4 py-1.5 text-lg font-bold">🔓 Odblokuj ($${pack.cost})</button>`
+                    }
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${toysHtml}</div>
+            `;
+            body.appendChild(card);
+        });
+    } else {
+        // Rozbudowa Metrażu Hali
+        const hallSection = document.createElement('div');
+        hallSection.className = 'bg-zinc-900 border-2 border-amber-600/60 p-3';
+        hallSection.innerHTML = `<h3 class="font-bold text-xl text-amber-400 mb-2">🏗️ POWIĘKSZENIE METRAŻU HALI FABRYCZNEJ</h3>`;
+
+        const hallGrid = document.createElement('div');
+        hallGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2';
+        HALL_SIZES.forEach(h => {
+            const isCurrent = state.hallLevel === h.level;
+            const isOwned = state.hallLevel >= h.level;
+            const canBuy = state.hallLevel === h.level - 1;
+
+            hallGrid.innerHTML += `
+                <div class="bg-zinc-950 border-2 ${isCurrent ? 'border-amber-400' : 'border-zinc-700'} p-2.5 flex flex-col justify-between">
+                    <div>
+                        <div class="font-bold text-lg text-white">${h.label}</div>
+                        <div class="text-sm text-zinc-400 mb-2">Powierzchnia: ${h.cols * h.rows} pól</div>
+                    </div>
+                    ${isOwned
+                        ? `<div class="text-center text-emerald-400 font-bold py-1">${isCurrent ? '★ AKTUALNA HALA' : '✅ UKOŃCZONO'}</div>`
+                        : `<button onclick="upgradeHallSize(${h.level})" class="pixel-btn pixel-btn-amber w-full py-1 font-bold" ${!canBuy ? 'disabled' : ''}>
+                            ${canBuy ? `Rozbuduj ($${h.cost})` : 'Wymaga poprz. poz.'}
+                           </button>`
+                    }
+                </div>
+            `;
+        });
+        hallSection.appendChild(hallGrid);
+        body.appendChild(hallSection);
+
+        // Ulepszenia Technologiczne
+        const techSection = document.createElement('div');
+        techSection.className = 'bg-zinc-900 border-2 border-sky-600/60 p-3';
+        techSection.innerHTML = `<h3 class="font-bold text-xl text-sky-400 mb-2">⚙️ TECHNOLOGIE PRODUKCYJNE</h3>`;
+
+        const techGrid = document.createElement('div');
+        techGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2';
+        Object.values(TECH_UPGRADES).forEach(t => {
+            const owned = state.tech[t.id];
+            techGrid.innerHTML += `
+                <div class="bg-zinc-950 border-2 ${owned ? 'border-emerald-600' : 'border-zinc-700'} p-2.5 flex flex-col justify-between">
+                    <div>
+                        <div class="font-bold text-lg text-amber-200">${t.icon} ${t.name}</div>
+                        <p class="text-sm text-zinc-400 my-1.5">${t.desc}</p>
+                    </div>
+                    ${owned
+                        ? `<div class="text-center text-emerald-400 font-bold py-1">✅ WDROŻONO</div>`
+                        : `<button onclick="buyTechUpgrade('${t.id}')" class="pixel-btn pixel-btn-green w-full py-1 font-bold">Wdróż ($${t.cost})</button>`
+                    }
+                </div>
+            `;
+        });
+        techSection.appendChild(techGrid);
+        body.appendChild(techSection);
+    }
+}
+
+function unlockExpansionPack(packId) {
+    const pack = EXPANSION_PACKS.find(p => p.id === packId);
+    if (!pack || state.unlockedPacks.includes(packId)) return;
+    if (state.money < pack.cost) {
+        sfx.alarm();
+        showToast(`Potrzebujesz $${pack.cost}, aby odblokować ten pakiet!`, 'error');
+        return;
+    }
+
+    spendMoney(pack.cost);
+    state.unlockedPacks.push(packId);
+    // Ustaw pierwszą nową zabawkę jako aktywną recepturę
+    state.activeRecipe = pack.toys[0];
+    sfx.win();
+    showToast(`Odblokowano: ${pack.name}! Nowe zabawki są już na Pasku Zabawek!`, 'success');
+    updateHUD();
+    renderActiveToyBar();
+    renderExpansionsModal();
+}
+
+function upgradeHallSize(targetLevel) {
+    const h = HALL_SIZES.find(x => x.level === targetLevel);
+    if (!h || state.hallLevel !== targetLevel - 1) return;
+    if (state.money < h.cost) {
+        sfx.alarm();
+        showToast(`Za mało gotówki na rozbudowę hali ($${h.cost})!`, 'error');
+        return;
+    }
+
+    spendMoney(h.cost);
+    const newGrid = Array.from({ length: h.rows }, (_, y) =>
+        Array.from({ length: h.cols }, (_, x) => (state.grid[y]?.[x] || null))
+    );
+    state.grid = newGrid;
+    state.gridCols = h.cols;
+    state.gridRows = h.rows;
+    state.hallLevel = targetLevel;
+
+    sfx.win();
+    showToast(`Powiększono halę fabryczną do ${h.cols}x${h.rows} pól!`, 'success');
+    updateHUD();
+    renderExpansionsModal();
+}
+
+function buyTechUpgrade(techId) {
+    const t = TECH_UPGRADES[techId];
+    if (!t || state.tech[techId]) return;
+    if (state.money < t.cost) {
+        sfx.alarm();
+        showToast(`Brak gotówki ($${t.cost})!`, 'error');
+        return;
+    }
+
+    spendMoney(t.cost);
+    state.tech[techId] = true;
+    sfx.win();
+    showToast(`Wdrożono technologię: ${t.name}!`, 'success');
+    updateHUD();
+    renderActiveToyBar();
+    renderExpansionsModal();
+}
+
+// --- 13. SYMULACJA FABRYKI (TAŚMY I MASZYNY) ---
+function updateFactorySimulation(dt) {
+    const speedMult = state.buffs.speedBoost > 0 ? 2.0 : 1.0;
+    const feederTechMult = state.tech.fastFeeders ? 1.5 : 1.0;
+
+    for (let y = 0; y < state.gridRows; y++) {
+        for (let x = 0; x < state.gridCols; x++) {
+            const m = state.grid[y]?.[x];
+            if (!m || m.broken) continue;
+
+            const lvlSpeed = 1 + (m.level - 1) * 0.35;
+
+            // PODAJNIK SUROWCÓW
+            if (m.type === 'spawner') {
+                m.spawnTimer += dt * lvlSpeed * speedMult * feederTechMult;
+                const interval = 2.5;
+                if (m.spawnTimer >= interval) {
+                    const dir = DIRS[m.dir];
+                    const tx = x + dir.dx;
+                    const ty = y + dir.dy;
+                    const blocked = state.itemsOnBelts.some(it =>
+                        Math.hypot(it.x - x, it.y - y) < 0.65 || Math.hypot(it.x - tx, it.y - ty) < 0.55
+                    );
+                    if (!blocked && isValidTargetForItem(tx, ty)) {
+                        if (state.resources[m.resource] > 0) {
+                            state.resources[m.resource]--;
+                            m.spawnTimer = 0;
+                            state.itemsOnBelts.push({
+                                itemType: m.resource,
+                                isToy: false,
+                                packed: false,
+                                valueBonus: 1.0,
+                                x: x, y: y,
+                                targetX: tx, targetY: ty,
+                                progress: 0
+                            });
+                        } else {
+                            m.spawnTimer = interval * 0.8;
+                        }
+                    }
+                }
+            }
+
+            // MASZYNA MONTAŻOWA
+            if (m.type === 'assembler') {
+                const toy = TOYS[m.recipe];
+                let hasAll = true;
+                for (const [resId, reqQty] of Object.entries(toy.recipe)) {
+                    if ((m.buffer[resId] || 0) < reqQty) {
+                        hasAll = false;
+                        break;
+                    }
+                }
+
+                if (hasAll) {
+                    m.working = true;
+                    m.progress += (dt * lvlSpeed * speedMult) / toy.craftTime;
+                    if (m.progress >= 1) {
+                        const dir = DIRS[m.dir];
+                        const tx = x + dir.dx;
+                        const ty = y + dir.dy;
+                        const blocked = state.itemsOnBelts.some(it => Math.hypot(it.x - tx, it.y - ty) < 0.6);
+                        if (!blocked && isValidTargetForItem(tx, ty)) {
+                            for (const [resId, reqQty] of Object.entries(toy.recipe)) {
+                                m.buffer[resId] -= reqQty;
+                            }
+                            m.progress = 0;
+                            m.working = false;
+                            state.itemsOnBelts.push({
+                                itemType: toy.id,
+                                isToy: true,
+                                packed: false,
+                                valueBonus: 1.0,
+                                x: x, y: y,
+                                targetX: tx, targetY: ty,
+                                progress: 0
+                            });
+                            if (state.scene === 'factory') sfx.craft();
+                        } else {
+                            m.progress = 1;
+                        }
+                    }
+                } else {
+                    m.working = false;
+                }
+            }
+        }
+    }
+
+    // Ruch przedmiotów na taśmach
+    const baseBeltSpeed = 1.55 * speedMult;
+    for (let i = state.itemsOnBelts.length - 1; i >= 0; i--) {
+        const it = state.itemsOnBelts[i];
+        const currCell = state.grid[Math.round(it.y)]?.[Math.round(it.x)];
+        const beltMult = (currCell && currCell.type === 'belt') ? (1 + (currCell.level - 1) * 0.3) : 1;
+
+        it.progress += dt * baseBeltSpeed * beltMult;
+        if (it.progress >= 1) {
+            it.x = it.targetX;
+            it.y = it.targetY;
+            it.progress = 0;
+
+            const m = state.grid[it.y]?.[it.x];
+            if (!m) {
+                state.itemsOnBelts.splice(i, 1);
+                continue;
+            }
+
+            if (m.type === 'belt') {
+                const dir = DIRS[m.dir];
+                const nx = it.x + dir.dx;
+                const ny = it.y + dir.dy;
+                if (isValidTargetForItem(nx, ny)) {
+                    it.targetX = nx;
+                    it.targetY = ny;
+                } else {
+                    state.itemsOnBelts.splice(i, 1);
+                }
+            } else if (m.type === 'assembler') {
+                if (m.broken) {
+                    state.itemsOnBelts.splice(i, 1);
+                    continue;
+                }
+                const toy = TOYS[m.recipe];
+                if (!it.isToy && toy.recipe[it.itemType]) {
+                    const currCount = m.buffer[it.itemType] || 0;
+                    if (currCount < toy.recipe[it.itemType] + 3) {
+                        m.buffer[it.itemType] = currCount + 1;
+                        if (selectedCell && selectedCell.x === it.x && selectedCell.y === it.y) {
+                            openInspector(it.x, it.y);
+                        }
+                    }
+                }
+                state.itemsOnBelts.splice(i, 1);
+            } else if (m.type === 'packer') {
+                if (it.isToy && !m.broken) {
+                    it.packed = true;
+                    it.valueBonus = 1.35 + (m.level - 1) * 0.15;
+                }
+                const dir = DIRS[m.dir];
+                const nx = it.x + dir.dx;
+                const ny = it.y + dir.dy;
+                if (isValidTargetForItem(nx, ny)) {
+                    it.targetX = nx;
+                    it.targetY = ny;
+                } else {
+                    state.itemsOnBelts.splice(i, 1);
+                }
+            } else if (m.type === 'output') {
+                if (it.isToy) {
+                    state.inventory[it.itemType] = (state.inventory[it.itemType] || 0) + 1;
+                    state.stats.totalProduced++;
+                    handleAutoRestock(it.itemType);
+                    if (state.scene === 'factory') {
+                        addFloatingText(it.x, it.y, `+1 ${TOYS[it.itemType].shortName}`, '#34d399');
+                    }
+                }
+                state.itemsOnBelts.splice(i, 1);
+            } else {
+                state.itemsOnBelts.splice(i, 1);
+            }
+        }
+    }
+}
+
+function isValidTargetForItem(x, y) {
+    if (x < 0 || x >= state.gridCols || y < 0 || y >= state.gridRows) return false;
+    const m = state.grid[y][x];
+    return m !== null && m.type !== 'spawner';
+}
+
+// --- 14. HURTOWNIA SUROWCÓW I AUTO-ZAKUP ---
+function getResourceBuyPrice(resId) {
+    const base = state.marketPrices[resId];
+    return state.tech.logisticsPack ? Math.max(3, Math.round(base * 0.75)) : base;
+}
+
+function toggleAutoBuyRes(val) {
+    state.autoBuyResources = val;
+    showToast(val ? 'Włączono automatyczny zakup brakujących surowców!' : 'Wyłączono auto-zakup surowców.', 'info');
+}
+
+function renderSuppliersModal() {
+    const grid = document.getElementById('suppliers-grid');
+    document.getElementById('chk-auto-buy-res').checked = state.autoBuyResources;
+    grid.innerHTML = '';
+
+    Object.values(RESOURCES).forEach(res => {
+        const unitPrice = getResourceBuyPrice(res.id);
+        const packQty = 10;
+        const stdCost = unitPrice * packQty;
+        const expCost = Math.ceil(stdCost * 1.4);
+
+        const card = document.createElement('div');
+        card.className = 'bg-zinc-900 border-2 border-zinc-700 p-2.5 flex flex-col justify-between';
+        card.innerHTML = `
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-lg font-bold">${res.icon} ${res.name}</span>
+                    <span class="text-sm text-zinc-400">Stan: <strong class="text-white">${state.resources[res.id]}</strong></span>
+                </div>
+                <div class="text-sm text-amber-300 mb-2">Cena: $${unitPrice} / szt.</div>
+            </div>
+            <div class="space-y-1">
+                <button onclick="orderResource('${res.id}', ${packQty}, ${stdCost}, false)" class="pixel-btn w-full py-1 px-2 text-sm justify-between">
+                    <span>🚚 Standard (+${packQty})</span>
+                    <span class="text-emerald-400">$${stdCost}</span>
+                </button>
+                <button onclick="orderResource('${res.id}', ${packQty}, ${expCost}, true)" class="pixel-btn pixel-btn-amber w-full py-1 px-2 text-sm justify-between">
+                    <span>⚡ Ekspres (+${packQty})</span>
+                    <span>$${expCost}</span>
+                </button>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+
+    updateDeliveriesUI();
+}
+
+function orderResource(resId, amount, cost, instant) {
+    if (state.money < cost) {
+        sfx.alarm();
+        showToast('Za mało gotówki na zamówienie!', 'error');
+        return;
+    }
+    spendMoney(cost);
+    if (instant) {
+        state.resources[resId] += amount;
+        sfx.cash();
+        showToast(`Dostawa ekspresowa: +${amount} ${RESOURCES[resId].name}!`, 'success');
+    } else {
+        state.deliveries.push({ resId, amount, remainingTime: 12 });
+        sfx.build();
+        showToast(`Zamówiono ${amount}x ${RESOURCES[resId].name} (12s).`, 'info');
+    }
+    updateHUD();
+    renderSuppliersModal();
+}
+
+function updateDeliveriesUI() {
+    const box = document.getElementById('active-deliveries');
+    const list = document.getElementById('deliveries-list');
+    if (state.deliveries.length === 0) {
+        box.classList.add('hidden');
+        return;
+    }
+    box.classList.remove('hidden');
+    list.innerHTML = state.deliveries.map(d => {
+        const res = RESOURCES[d.resId];
+        return `<div class="flex justify-between">
+            <span>${res.icon} +${d.amount} ${res.name}</span>
+            <span class="text-amber-300">${Math.ceil(d.remainingTime)}s</span>
+        </div>`;
+    }).join('');
+}
+
+// --- 15. SKLEP DETALICZNY (11 ZABAWEK, KLIENCI, AUTO-WYKŁADANIE) ---
+function getMaxShelfCapacity() {
+    return 6 + (state.shop.upgrades.capacity - 1) * 4;
+}
+
+function toggleAutoRestock(val) {
+    state.shop.autoRestock = val;
+}
+
+function handleAutoRestock(toyId) {
+    const shelf = state.shop.shelves[toyId];
+    if (!shelf) return;
+    const maxCap = getMaxShelfCapacity();
+    if (state.shop.autoRestock && shelf.stock < maxCap && state.inventory[toyId] > 0) {
+        shelf.stock++;
+        state.inventory[toyId]--;
+        if (state.scene === 'shop') renderShopUI();
+    }
+}
+
+function restockAllShelves() {
+    const maxCap = getMaxShelfCapacity();
+    let movedAny = false;
+    getUnlockedToys().forEach(toy => {
+        const shelf = state.shop.shelves[toy.id];
+        const space = maxCap - shelf.stock;
+        const move = Math.min(space, state.inventory[toy.id]);
+        if (move > 0) {
+            state.inventory[toy.id] -= move;
+            shelf.stock += move;
+            movedAny = true;
+        }
+    });
+    if (movedAny) {
+        sfx.build();
+        showToast('Uzupełniono wszystkie półki z magazynu!', 'success');
+        updateHUD();
+        renderShopUI();
+    } else {
+        showToast('Brak nowego towaru w magazynie lub półki są pełne.', 'info');
+    }
+}
+
+function restockShelf(toyId, amount) {
+    const maxCap = getMaxShelfCapacity();
+    const shelf = state.shop.shelves[toyId];
+    const toMove = Math.min(amount, maxCap - shelf.stock, state.inventory[toyId]);
+    if (toMove <= 0) {
+        sfx.alarm();
+        return;
+    }
+    state.inventory[toyId] -= toMove;
+    shelf.stock += toMove;
+    sfx.build();
+    updateHUD();
+    renderShopUI();
+}
+
+function changeToyPrice(toyId, delta) {
+    sfx.click();
+    const shelf = state.shop.shelves[toyId];
+    const baseVal = getEffectiveToyBaseValue(toyId);
+    const minP = Math.floor(baseVal * 0.5);
+    const maxP = Math.floor(baseVal * 2.5);
+    shelf.price = Math.max(minP, Math.min(maxP, shelf.price + delta));
+    renderShopUI();
+}
+
+function upgradeShop(type) {
+    const costs = { marketing: 400, decor: 500, capacity: 350 };
+    const lvl = state.shop.upgrades[type];
+    if (lvl >= 5) return;
+    const cost = Math.floor(costs[type] * Math.pow(1.6, lvl - 1));
+    if (state.money < cost) {
+        sfx.alarm();
+        showToast(`Brak gotówki ($${cost})!`, 'error');
+        return;
+    }
+    spendMoney(cost);
+    state.shop.upgrades[type]++;
+    sfx.win();
+    showToast('Ulepszono sklep!', 'success');
+    updateHUD();
+    renderShopUI();
+}
+
+function renderShopUI() {
+    const list = document.getElementById('shop-shelves-list');
+    if (!list) return;
+    const maxCap = getMaxShelfCapacity();
+    list.innerHTML = '';
+
+    getUnlockedToys().forEach(toy => {
+        const shelf = state.shop.shelves[toy.id];
+        const invCount = state.inventory[toy.id];
+        const baseVal = getEffectiveToyBaseValue(toy.id);
+        const ratio = shelf.price / baseVal;
+
+        let priceColor = 'text-emerald-400';
+        let demandText = 'Super popyt';
+        if (ratio > 1.45) { priceColor = 'text-red-400'; demandText = 'Za drogo!'; }
+        else if (ratio > 1.15) { priceColor = 'text-amber-300'; demandText = 'Dobra marża'; }
+
+        const row = document.createElement('div');
+        row.className = 'bg-zinc-900 border-2 border-zinc-700 p-2';
+        row.innerHTML = `
+            <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-base flex items-center gap-1.5">${getIconImg(toy.id, 'w-5 h-5')} ${toy.shortName}</span>
+                <span class="text-xs text-zinc-300">Półka: <strong class="text-amber-300">${shelf.stock}/${maxCap}</strong> (Mag: ${invCount})</span>
+            </div>
+            <div class="flex items-center justify-between gap-1.5 text-sm">
+                <div class="flex items-center gap-1">
+                    <button onclick="changeToyPrice('${toy.id}', -10)" class="pixel-btn px-1.5 py-0.5">-10</button>
+                    <span class="px-1 font-bold ${priceColor}">$${shelf.price}</span>
+                    <button onclick="changeToyPrice('${toy.id}', 10)" class="pixel-btn px-1.5 py-0.5">+10</button>
+                </div>
+                <span class="text-xs ${priceColor}">${demandText}</span>
+                <button onclick="restockShelf('${toy.id}', 5)" class="pixel-btn pixel-btn-green px-2 py-0.5 text-xs" ${invCount === 0 || shelf.stock >= maxCap ? 'disabled' : ''}>
+                    +Wyłóż
+                </button>
+            </div>
+        `;
+        list.appendChild(row);
+    });
+
+    const costs = { marketing: 400, decor: 500, capacity: 350 };
+    ['marketing', 'decor', 'capacity'].forEach(k => {
+        const lvl = state.shop.upgrades[k];
+        document.getElementById(`upg-${k}-lvl`).textContent = lvl;
+        const btn = document.getElementById(`btn-upg-${k}`);
+        if (lvl >= 5) {
+            btn.disabled = true;
+            document.getElementById(`upg-${k}-cost`).textContent = 'MAX';
+        } else {
+            document.getElementById(`upg-${k}-cost`).textContent = Math.floor(costs[k] * Math.pow(1.6, lvl - 1));
+        }
+    });
+}
+
+// Pozycje 11 regałów w sklepie (2 rzędy po 6 i 5 regałów)
+const SHOP_SHELF_LAYOUT = [
+    { toyId: 'train',        nx: 0.16, ny: 0.28 },
+    { toyId: 'bear',         nx: 0.30, ny: 0.28 },
+    { toyId: 'blocks',       nx: 0.44, ny: 0.28 },
+    { toyId: 'doll',         nx: 0.58, ny: 0.28 },
+    { toyId: 'boardgame',    nx: 0.72, ny: 0.28 },
+    { toyId: 'racecar',      nx: 0.86, ny: 0.28 },
+    { toyId: 'windup_robot', nx: 0.23, ny: 0.50 },
+    { toyId: 'rc_car',       nx: 0.38, ny: 0.50 },
+    { toyId: 'pixelboy',     nx: 0.53, ny: 0.50 },
+    { toyId: 'drone',        nx: 0.68, ny: 0.50 },
+    { toyId: 'castle',       nx: 0.83, ny: 0.50 }
+];
+
+function updateShopSimulation(dt) {
+    const rushMult = state.buffs.customerRush > 0 ? 2.2 : 1.0;
+    const marketingMult = 1 + (state.shop.upgrades.marketing - 1) * 0.35;
+
+    customerSpawnTimer -= dt * rushMult * marketingMult;
+    if (customerSpawnTimer <= 0 && customers.length < 8) {
+        customerSpawnTimer = 3.2 + Math.random() * 3.0;
+        spawnCustomer();
+    }
+
+    const cashierPos = { x: 0.18, y: 0.76 };
+    const doorPos = { x: 0.52, y: 0.92 };
+
+    for (let i = customers.length - 1; i >= 0; i--) {
+        const c = customers[i];
+        c.animTimer += dt * 6;
+        c.bubbleTimer = Math.max(0, c.bubbleTimer - dt);
+
+        const dx = c.targetX - c.x;
+        const dy = c.targetY - c.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 0.015) {
+            const speed = 0.25;
+            c.x += (dx / dist) * speed * dt;
+            c.y += (dy / dist) * speed * dt;
+        } else {
+            if (c.state === 'to_shelf') {
+                c.waitTimer -= dt;
+                if (c.waitTimer <= 0) {
+                    const shelf = state.shop.shelves[c.desiredToy];
+                    const baseVal = getEffectiveToyBaseValue(c.desiredToy);
+                    const decorBonus = 1 + (state.shop.upgrades.decor - 1) * 0.12;
+                    const typeBudgetMult = c.customerType === 'collector' ? 1.35 : 1.0;
+                    const maxAcceptablePrice = baseVal * (1.2 + Math.random() * 0.45) * decorBonus * typeBudgetMult;
+
+                    if (shelf.stock <= 0) {
+                        c.bubble = '❓ Brak!';
+                        c.bubbleTimer = 2.0;
+                        c.state = 'leaving';
+                        c.targetX = doorPos.x;
+                        c.targetY = doorPos.y;
+                    } else if (shelf.price > maxAcceptablePrice) {
+                        c.bubble = '💸 Za drogo!';
+                        c.bubbleTimer = 2.2;
+                        c.state = 'leaving';
+                        c.targetX = doorPos.x;
+                        c.targetY = doorPos.y;
+                    } else {
+                        shelf.stock--;
+                        c.carryingToy = c.desiredToy;
+                        c.paidAmount = shelf.price;
+                        c.bubble = '❤️ ' + TOYS[c.desiredToy].shortName;
+                        c.bubbleTimer = 2.5;
+                        c.state = 'to_cashier';
+                        c.targetX = cashierPos.x + (Math.random() * 0.08);
+                        c.targetY = cashierPos.y;
+                        if (state.scene === 'shop') renderShopUI();
+                    }
+                }
+            } else if (c.state === 'to_cashier') {
+                c.waitTimer -= dt;
+                if (c.waitTimer <= 0) {
+                    earnMoney(c.paidAmount);
+                    state.stats.totalSold++;
+                    updateHUD();
+                    if (state.scene === 'shop') {
+                        sfx.cash();
+                        addFloatingText(cashierPos.x, cashierPos.y - 0.08, `+$${c.paidAmount}`, '#34d399');
+                    }
+                    c.bubble = '😊 Dzięki!';
+                    c.bubbleTimer = 1.8;
+                    c.state = 'leaving';
+                    c.targetX = doorPos.x;
+                    c.targetY = doorPos.y;
+                }
+            } else if (c.state === 'leaving') {
+                customers.splice(i, 1);
+            }
+        }
+    }
+
+    document.getElementById('shop-stat-customers').textContent = customers.length;
+}
+
+function spawnCustomer() {
+    const unlocked = getUnlockedToys();
+    if (unlocked.length === 0) return;
+
+    const inStock = unlocked.filter(t => state.shop.shelves[t.id].stock > 0);
+    const chosenToy = (inStock.length > 0 && Math.random() < 0.82)
+        ? inStock[Math.floor(Math.random() * inStock.length)]
+        : unlocked[Math.floor(Math.random() * unlocked.length)];
+
+    const shelfPos = SHOP_SHELF_LAYOUT.find(s => s.toyId === chosenToy.id) || SHOP_SHELF_LAYOUT[0];
+    const types = ['kid', 'parent', 'collector'];
+    const cType = chosenToy.tier >= 3 ? 'collector' : types[Math.floor(Math.random() * types.length)];
+    const shirtColors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+    customers.push({
+        x: 0.52,
+        y: 0.90,
+        targetX: shelfPos.nx + (Math.random() * 0.03 - 0.015),
+        targetY: shelfPos.ny + 0.08,
+        state: 'to_shelf',
+        waitTimer: 1.3,
+        desiredToy: chosenToy.id,
+        carryingToy: null,
+        paidAmount: 0,
+        customerType: cType,
+        bubble: cType === 'collector' ? '🧐 VIP' : '🤔',
+        bubbleTimer: 1.5,
+        shirtColor: shirtColors[Math.floor(Math.random() * shirtColors.length)],
+        animTimer: 0
+    });
+}
+
+// --- 16. KOŁO FORTUNY (Z NAGRODĄ DARMOWEGO ROZSZERZENIA ZABAWEK) ---
+const WHEEL_SEGMENTS = [
+    { label: '+$650', color: '#059669', action: () => { earnMoney(650); return 'Wygrana: +$650 gotówki!'; } },
+    { label: 'Rzadkie+', color: '#0284c7', action: () => {
+        state.resources.metal += 10; state.resources.electronics += 8; state.resources.paint += 10;
+        return 'Rzadka dostawa: +10 Metal, +8 Elektronika, +10 Farba!';
+    }},
+    { label: '2x Prod', color: '#d97706', action: () => {
+        state.buffs.speedBoost = 60;
+        return 'Turbodoładowanie! Prędkość produkcji 2x przez 60s!';
+    }},
+    { label: 'Awaria!', color: '#dc2626', action: () => {
+        const machines = [];
+        for (let y = 0; y < state.gridRows; y++) {
+            for (let x = 0; x < state.gridCols; x++) {
+                const m = state.grid[y]?.[x];
+                if (m && (m.type === 'assembler' || m.type === 'packer')) machines.push(m);
+            }
+        }
+        if (machines.length > 0) {
+            machines[Math.floor(Math.random() * machines.length)].broken = true;
+            return 'Przeciążenie sieci! Jedna z maszyn wymaga naprawy!';
+        }
+        spendMoney(Math.min(state.money, 150));
+        return 'Przepięcie elektryczne! Koszt naprawy bezpieczników: -$150.';
+    }},
+    { label: 'Nowe Zabawki!', color: '#7c3aed', action: () => {
+        const nextPack = EXPANSION_PACKS.find(p => !state.unlockedPacks.includes(p.id));
+        if (nextPack) {
+            state.unlockedPacks.push(nextPack.id);
+            state.activeRecipe = nextPack.toys[0];
+            renderActiveToyBar();
+            return `JACKPOT! Za darmo odblokowano: ${nextPack.name}!`;
+        }
+        earnMoney(2200);
+        return 'Masz już wszystkie pakiety! Wygrana: +$2200!';
+    }},
+    { label: 'VIP Sklep', color: '#db2777', action: () => {
+        state.buffs.customerRush = 60;
+        return 'Kampania VIP! Wzmożony ruch klientów przez 60s!';
+    }},
+    { label: 'Surowce+', color: '#b45309', action: () => {
+        state.resources.wood += 20; state.resources.plastic += 20; state.resources.fabric += 15;
+        return 'Dostawa hurtowa: +20 Drewno, +20 Plastik, +15 Tkanina!';
+    }},
+    { label: '+$2000', color: '#15803d', action: () => { earnMoney(2000); return 'ZŁOTA NAGRODA! +$2000 gotówki!'; } }
+];
+
+let wheelAngle = 0;
+let wheelVelocity = 0;
+let isSpinning = false;
+let lastTickSegment = -1;
+
+function drawWheelCanvas() {
+    const wCanvas = document.getElementById('wheelCanvas');
+    if (!wCanvas) return;
+    const wCtx = wCanvas.getContext('2d');
+    const cx = wCanvas.width / 2;
+    const cy = wCanvas.height / 2;
+    const radius = cx - 12;
+    const segAngle = (Math.PI * 2) / WHEEL_SEGMENTS.length;
+
+    wCtx.clearRect(0, 0, wCanvas.width, wCanvas.height);
+
+    wCtx.fillStyle = '#0f1116';
+    wCtx.beginPath();
+    wCtx.arc(cx, cy, radius + 8, 0, Math.PI * 2);
+    wCtx.fill();
+
+    WHEEL_SEGMENTS.forEach((seg, i) => {
+        const start = wheelAngle + i * segAngle;
+        const end = start + segAngle;
+        wCtx.beginPath();
+        wCtx.moveTo(cx, cy);
+        wCtx.arc(cx, cy, radius, start, end);
+        wCtx.closePath();
+        wCtx.fillStyle = seg.color;
+        wCtx.fill();
+        wCtx.lineWidth = 3;
+        wCtx.strokeStyle = '#0f1116';
+        wCtx.stroke();
+
+        wCtx.save();
+        wCtx.translate(cx, cy);
+        wCtx.rotate(start + segAngle / 2);
+        wCtx.fillStyle = '#ffffff';
+        wCtx.font = 'bold 15px "VT323", monospace';
+        wCtx.textAlign = 'right';
+        wCtx.fillText(seg.label, radius - 12, 5);
+        wCtx.restore();
+    });
+
+    wCtx.fillStyle = '#f59e0b';
+    wCtx.beginPath();
+    wCtx.arc(cx, cy, 18, 0, Math.PI * 2);
+    wCtx.fill();
+    wCtx.lineWidth = 4;
+    wCtx.strokeStyle = '#0f1116';
+    wCtx.stroke();
+
+    wCtx.fillStyle = '#ef4444';
+    wCtx.beginPath();
+    wCtx.moveTo(cx - 12, 2);
+    wCtx.lineTo(cx + 12, 2);
+    wCtx.lineTo(cx, 24);
+    wCtx.closePath();
+    wCtx.fill();
+    wCtx.strokeStyle = '#0f1116';
+    wCtx.lineWidth = 2;
+    wCtx.stroke();
+}
+
+function spinWheel(isFree) {
+    if (isSpinning) return;
+    if (isFree) {
+        if (!state.wheel.freeSpinAvailable) return;
+        state.wheel.freeSpinAvailable = false;
+    } else {
+        if (state.money < 300) {
+            sfx.alarm();
+            showToast('Potrzebujesz $300 na zakręcenie!', 'error');
+            return;
+        }
+        spendMoney(300);
+    }
+
+    updateHUD();
+    updateWheelButtons();
+    isSpinning = true;
+    wheelVelocity = 15 + Math.random() * 8;
+    document.getElementById('wheel-result').textContent = 'Losowanie...';
+}
+
+function updateWheelButtons() {
+    document.getElementById('btn-spin-free').disabled = !state.wheel.freeSpinAvailable || isSpinning;
+    document.getElementById('btn-spin-paid').disabled = state.money < 300 || isSpinning;
+}
+
+function updateWheelPhysics(dt) {
+    if (!isSpinning) return;
+    wheelAngle += wheelVelocity * dt;
+    wheelVelocity *= Math.pow(0.42, dt);
+
+    const segAngle = (Math.PI * 2) / WHEEL_SEGMENTS.length;
+    const pointerAngle = (Math.PI * 1.5 - (wheelAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const currentSeg = Math.floor(pointerAngle / segAngle) % WHEEL_SEGMENTS.length;
+
+    if (currentSeg !== lastTickSegment) {
+        lastTickSegment = currentSeg;
+        sfx.wheelTick();
+    }
+
+    if (wheelVelocity < 0.08) {
+        isSpinning = false;
+        wheelVelocity = 0;
+        const prize = WHEEL_SEGMENTS[currentSeg];
+        const msg = prize.action();
+        document.getElementById('wheel-result').textContent = msg;
+        if (prize.label === 'Awaria!') sfx.alarm();
+        else sfx.win();
+        showToast(msg, prize.label === 'Awaria!' ? 'error' : 'success');
+        updateHUD();
+        updateWheelButtons();
+    }
+    drawWheelCanvas();
+}
+
+// --- 17. MODALE I RESET ---
+function openModal(id) {
+    sfx.click();
+    document.getElementById(id).classList.remove('hidden');
+    if (id === 'modal-expansions') renderExpansionsModal();
+    if (id === 'modal-suppliers') renderSuppliersModal();
+    if (id === 'modal-wheel') {
+        drawWheelCanvas();
+        updateWheelButtons();
+    }
+    if (id === 'modal-help') {
+        document.getElementById('stat-produced').textContent = state.stats.totalProduced;
+        document.getElementById('stat-sold').textContent = state.stats.totalSold;
+        document.getElementById('stat-revenue').textContent = '$' + Math.floor(state.stats.totalRevenue);
+        document.getElementById('stat-expenses').textContent = '$' + Math.floor(state.stats.totalExpenses);
+    }
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+}
+
+function showResetConfirm() {
+    const box = document.getElementById('reset-confirm-box');
+    box.innerHTML = `
+        <span class="text-red-400 text-base">Na pewno zresetować?</span>
+        <button onclick="resetGame()" class="pixel-btn pixel-btn-red px-2.5 py-0.5 text-sm font-bold">Tak, usuń</button>
+        <button onclick="cancelResetConfirm()" class="pixel-btn px-2 py-0.5 text-sm">Anuluj</button>
+    `;
+}
+
+function cancelResetConfirm() {
+    const box = document.getElementById('reset-confirm-box');
+    box.innerHTML = `<button onclick="showResetConfirm()" class="pixel-btn pixel-btn-red px-3 py-1 text-base">🗑️ Resetuj Zapis</button>`;
+}
+
+// --- 18. RENDEROWANIE PIXEL ART NA GŁÓWNYM CANVASIE ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let globalAnimTime = 0;
+let gridMetrics = { tileSize: 48, offsetX: 0, offsetY: 0 };
+
+function resizeCanvas() {
+    const parent = canvas.parentElement;
+    canvas.width = parent.clientWidth;
+    canvas.height = parent.clientHeight;
+    ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener('resize', resizeCanvas);
+
+function drawPixelMatrix(ctx, matrix, palette, x, y, scale) {
+    for (let r = 0; r < matrix.length; r++) {
+        const row = matrix[r];
+        for (let c = 0; c < row.length; c++) {
+            const ch = row[c];
+            if (ch !== '.' && palette[ch]) {
+                ctx.fillStyle = palette[ch];
+                ctx.fillRect(
+                    Math.floor(x + c * scale),
+                    Math.floor(y + r * scale),
+                    Math.ceil(scale),
+                    Math.ceil(scale)
+                );
+            }
+        }
+    }
+}
+
+function drawFactoryScene() {
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.fillStyle = '#14161b';
+    ctx.fillRect(0, 0, W, H);
+
+    const padding = 20;
+    const maxTileW = Math.floor((W - padding * 2) / state.gridCols);
+    const maxTileH = Math.floor((H - padding * 2) / state.gridRows);
+    const ts = Math.max(24, Math.min(maxTileW, maxTileH, 68));
+
+    const gridW = ts * state.gridCols;
+    const gridH = ts * state.gridRows;
+    const ox = Math.floor((W - gridW) / 2);
+    const oy = Math.floor((H - gridH) / 2);
+
+    gridMetrics = { tileSize: ts, offsetX: ox, offsetY: oy };
+
+    // Ściany zewnętrzne hali
+    ctx.fillStyle = '#292e3a';
+    ctx.fillRect(ox - 10, oy - 10, gridW + 20, gridH + 20);
+    ctx.strokeStyle = '#0f1116';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(ox - 10, oy - 10, gridW + 20, gridH + 20);
+
+    ctx.strokeStyle = '#ca8a04';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(ox - 2, oy - 2, gridW + 4, gridH + 4);
+
+    // Posadzka
+    for (let y = 0; y < state.gridRows; y++) {
+        for (let x = 0; x < state.gridCols; x++) {
+            const px = ox + x * ts;
+            const py = oy + y * ts;
+            ctx.fillStyle = (x + y) % 2 === 0 ? '#343a48' : '#2f3542';
+            ctx.fillRect(px, py, ts, ts);
+            ctx.strokeStyle = '#242934';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px, py, ts, ts);
+        }
+    }
+
+    // Drzwi wyjściowe do sklepu (prawa ściana, środek wysokości)
+    const exitY = Math.floor(state.gridRows / 2);
+    if (!state.grid[exitY]?.[state.gridCols - 1]) {
+        const doorX = ox + (state.gridCols - 1) * ts;
+        const doorY = oy + exitY * ts;
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(doorX + 3, doorY + 3, ts - 6, ts - 6);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(doorX + 3, doorY + 3, ts - 6, ts - 6);
+        ctx.fillStyle = '#ecfdf5';
+        ctx.font = `bold ${Math.max(10, Math.floor(ts * 0.24))}px "VT323", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('SKLEP', doorX + ts / 2, doorY + ts / 2 - 1);
+        ctx.fillText('WYJŚCIE', doorX + ts / 2, doorY + ts / 2 + 10);
+    }
+
+    // Maszyny i taśmy
+    for (let y = 0; y < state.gridRows; y++) {
+        for (let x = 0; x < state.gridCols; x++) {
+            const m = state.grid[y]?.[x];
+            if (!m) continue;
+            drawMachineTile(m, ox + x * ts, oy + y * ts, ts);
+        }
+    }
+
+    // Przedmioty na taśmach
+    for (const it of state.itemsOnBelts) {
+        const ix = it.x + (it.targetX - it.x) * it.progress;
+        const iy = it.y + (it.targetY - it.y) * it.progress;
+        drawItemOnBelt(it, ox + ix * ts, oy + iy * ts, ts);
+    }
+
+    // Hover
+    if (hoverCell && hoverCell.x >= 0 && hoverCell.x < state.gridCols && hoverCell.y >= 0 && hoverCell.y < state.gridRows) {
+        const hx = ox + hoverCell.x * ts;
+        const hy = oy + hoverCell.y * ts;
+        ctx.save();
+        if (currentTool === 'inspect') {
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(hx + 2, hy + 2, ts - 4, ts - 4);
+        } else if (currentTool === 'demolish') {
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+            ctx.fillRect(hx, hy, ts, ts);
+        } else {
+            ctx.globalAlpha = 0.65;
+            const previewExtra = currentTool === 'assembler' ? { recipe: state.activeRecipe } : {};
+            drawMachineTile(createMachine(currentTool, currentDir, previewExtra), hx, hy, ts);
+        }
+        ctx.restore();
+    }
+
+    // Wybrana komórka
+    if (selectedCell) {
+        const sx = ox + selectedCell.x * ts;
+        const sy = oy + selectedCell.y * ts;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx + 1, sy + 1, ts - 2, ts - 2);
+    }
+
+    // Pływające teksty
+    for (const ft of floatingTexts) {
+        const fx = ox + ft.x * ts + ts / 2;
+        const fy = oy + ft.y * ts - (1.4 - ft.life) * 26;
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 19px "VT323", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, fx, fy);
+    }
+}
+
+function drawMachineTile(m, px, py, ts) {
+    const pad = Math.max(2, Math.floor(ts * 0.06));
+    const inner = ts - pad * 2;
+
+    if (m.type === 'belt') {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(px + pad, py + pad, inner, inner);
+        ctx.fillStyle = '#4b5563';
+        ctx.fillRect(px + pad + 3, py + pad + 3, inner - 6, inner - 6);
+
+        const offset = Math.floor((globalAnimTime * 24) % 12);
+        ctx.fillStyle = '#9ca3af';
+        ctx.save();
+        ctx.translate(px + ts / 2, py + ts / 2);
+        ctx.rotate(m.dir * (Math.PI / 2));
+        for (let r = -inner / 2 + 4; r < inner / 2 - 4; r += 12) {
+            const pos = ((r + offset + inner / 2) % inner) - inner / 2;
+            ctx.fillRect(pos, -inner / 2 + 4, 3, inner - 8);
+        }
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(5, 0);
+        ctx.lineTo(-3, -4);
+        ctx.lineTo(-3, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        return;
+    }
+
+    const colors = {
+        spawner:   { body: '#0369a1', top: '#0ea5e9' },
+        assembler: { body: '#b45309', top: '#f59e0b' },
+        packer:    { body: '#047857', top: '#10b981' },
+        output:    { body: '#4338ca', top: '#6366f1' }
+    };
+    const c = colors[m.type] || colors.assembler;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(px + pad + 2, py + pad + 3, inner, inner);
+
+    ctx.fillStyle = c.body;
+    ctx.fillRect(px + pad, py + pad, inner, inner);
+    ctx.fillStyle = c.top;
+    ctx.fillRect(px + pad + 3, py + pad + 3, inner - 6, inner - 9);
+
+    // Wylot
+    ctx.save();
+    ctx.translate(px + ts / 2, py + ts / 2);
+    ctx.rotate(m.dir * (Math.PI / 2));
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(inner / 2 - 5, -5, 5, 10);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(inner / 2 - 3, -3, 3, 6);
+    ctx.restore();
+
+    // Ikona pixel-art na maszynie (dla podajnika i montażu) lub emoji dla pakowaczki/magazynu
+    const spScale = Math.max(2, Math.floor(ts / 16));
+    const spSize = spScale * 8;
+    const spX = px + (ts - spSize) / 2;
+    const spY = py + (ts - spSize) / 2 - 2;
+
+    if (m.type === 'spawner' && ITEM_SPRITES[m.resource]) {
+        drawPixelMatrix(ctx, ITEM_SPRITES[m.resource].mat, ITEM_SPRITES[m.resource].pal, spX, spY, spScale);
+    } else if (m.type === 'assembler' && ITEM_SPRITES[m.recipe]) {
+        drawPixelMatrix(ctx, ITEM_SPRITES[m.recipe].mat, ITEM_SPRITES[m.recipe].pal, spX, spY, spScale);
+        if (m.progress > 0) {
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(px + pad + 4, py + ts - pad - 7, inner - 8, 5);
+            ctx.fillStyle = '#34d399';
+            ctx.fillRect(px + pad + 4, py + ts - pad - 7, (inner - 8) * m.progress, 5);
+        }
+    } else {
+        ctx.fillStyle = '#111827';
+        ctx.font = `bold ${Math.max(12, Math.floor(ts * 0.34))}px "VT323", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(m.type === 'packer' ? '📦' : '🏭', px + ts / 2, py + ts / 2 + 5);
+    }
+
+    if (m.level > 1) {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('★'.repeat(m.level - 1), px + ts / 2, py + pad + 10);
+    }
+
+    if (m.broken) {
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.78)';
+        ctx.fillRect(px + pad, py + pad, inner, inner);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚠️', px + ts / 2, py + ts / 2 + 6);
+    }
+}
+
+function drawItemOnBelt(it, px, py, ts) {
+    const scale = Math.max(2, Math.floor(ts / 14));
+    const size = scale * 8;
+    const ox = px + (ts - size) / 2;
+    const oy = py + (ts - size) / 2;
+
+    if (it.packed) {
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(ox, oy, size, size);
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox, oy, size, size);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(ox + size / 2 - 2, oy, 4, size);
+        ctx.fillRect(ox, oy + size / 2 - 2, size, 4);
+    } else {
+        const sp = ITEM_SPRITES[it.itemType];
+        if (sp) drawPixelMatrix(ctx, sp.mat, sp.pal, ox, oy, scale);
+    }
+}
+
+// --- 19. RENDEROWANIE WIDOKU SKLEPU (11 PÓŁEK + KLIENCI) ---
+function drawShopScene() {
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 0, W, H * 0.14);
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(0, H * 0.88, W, H * 0.12);
+
+    // Obszar sklepu (po lewej/środku, aby panel UI po prawej nie zasłaniał półek na desktopie)
+    const isDesktop = W >= 768;
+    const shopX = Math.floor(W * 0.03);
+    const shopY = Math.floor(H * 0.10);
+    const shopW = isDesktop ? Math.floor(W - 445) : Math.floor(W * 0.94);
+    const shopH = Math.floor(H * 0.80);
+
+    // Ściany ceglane sklepu
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(shopX - 8, shopY - 8, shopW + 16, shopH + 16);
+    ctx.strokeStyle = '#0f1116';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(shopX - 8, shopY - 8, shopW + 16, shopH + 16);
+
+    // Podłoga drewniana
+    const tile = 32;
+    for (let y = shopY; y < shopY + shopH; y += tile) {
+        for (let x = shopX; x < shopX + shopW; x += tile) {
+            const even = ((Math.floor(x / tile) + Math.floor(y / tile)) % 2) === 0;
+            ctx.fillStyle = even ? '#fde68a' : '#fcd34d';
+            ctx.fillRect(x, y, Math.min(tile, shopX + shopW - x), Math.min(tile, shopY + shopH - y));
+        }
+    }
+
+    // Tylna ściana
+    const wallH = Math.floor(shopH * 0.18);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(shopX, shopY, shopW, wallH);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(shopX, shopY + wallH - 5, shopW, 5);
+
+    // Szyld sklepu
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(shopX + shopW * 0.15, shopY - 20, shopW * 0.70, 28);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(shopX + shopW * 0.15, shopY - 20, shopW * 0.70, 28);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 18px "VT323", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('★ SKLEP FIRMOWY FABRYKI ZABAWEK ★', shopX + shopW * 0.5, shopY - 2);
+
+    // 11 Regałów wystawowych
+    SHOP_SHELF_LAYOUT.forEach(sd => {
+        const unlocked = isToyUnlocked(sd.toyId);
+        const sx = shopX + shopW * sd.nx - 36;
+        const sy = shopY + shopH * sd.ny - 28;
+        const sw = 72;
+        const sh = 48;
+
+        ctx.fillStyle = unlocked ? '#78350f' : '#374151';
+        ctx.fillRect(sx, sy, sw, sh);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, sy, sw, sh);
+        ctx.fillStyle = unlocked ? '#92400e' : '#4b5563';
+        ctx.fillRect(sx + 3, sy + sh / 2 - 2, sw - 6, 3);
+
+        if (unlocked) {
+            const stock = state.shop.shelves[sd.toyId].stock;
+            const sp = ITEM_SPRITES[sd.toyId];
+            const showCount = Math.min(stock, 6);
+            for (let k = 0; k < showCount; k++) {
+                const ix = sx + 6 + (k % 3) * 20;
+                const iy = sy + 3 + Math.floor(k / 3) * 22;
+                drawPixelMatrix(ctx, sp.mat, sp.pal, ix, iy, 2.2);
+            }
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(sx + 4, sy + sh + 2, sw - 8, 17);
+            ctx.fillStyle = '#34d399';
+            ctx.font = 'bold 14px "VT323", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`$${state.shop.shelves[sd.toyId].price} (${stock})`, sx + sw / 2, sy + sh + 14);
+        } else {
+            ctx.fillStyle = '#9ca3af';
+            ctx.font = 'bold 14px "VT323", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('🔒 ZABL.', sx + sw / 2, sy + sh / 2 + 5);
+        }
+    });
+
+    // Lada kasowa
+    const cx = shopX + shopW * 0.10;
+    const cy = shopY + shopH * 0.72;
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(cx, cy, 86, 38);
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(cx, cy, 86, 38);
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(cx + 30, cy - 12, 24, 15);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(cx + 34, cy - 9, 16, 5);
+    drawPixelPerson(cx + 42, cy - 20, '#f59e0b', null, 'seller');
+
+    // Wejście do sklepu
+    const doorX = shopX + shopW * 0.52 - 30;
+    const doorY = shopY + shopH - 8;
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(doorX, doorY, 60, 14);
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 13px "VT323", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('WEJŚCIE', doorX + 30, doorY + 11);
+
+    // Klienci
+    for (const c of customers) {
+        const px = shopX + shopW * c.x;
+        const py = shopY + shopH * c.y;
+        const bob = Math.sin(c.animTimer) * 2;
+        drawPixelPerson(px, py + bob, c.shirtColor, c.carryingToy, c.customerType);
+
+        if (c.bubbleTimer > 0 && c.bubble) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 36, py - 44, 72, 18);
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px - 36, py - 44, 72, 18);
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 14px "VT323", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(c.bubble, px, py - 31);
+        }
+    }
+
+    for (const ft of floatingTexts) {
+        const fx = shopX + shopW * ft.x;
+        const fy = shopY + shopH * ft.y - (1.4 - ft.life) * 28;
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 21px "VT323", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, fx, fy);
+    }
+}
+
+function drawPixelPerson(x, y, shirtColor, carryingToyId, type = 'parent') {
+    const isKid = type === 'kid';
+    const yOff = isKid ? 4 : 0;
+
+    ctx.fillStyle = '#fed7aa';
+    ctx.fillRect(x - 6, y - 20 + yOff, 12, 11);
+    ctx.fillStyle = type === 'collector' ? '#7c3aed' : '#451a03';
+    ctx.fillRect(x - 6, y - 22 + yOff, 12, 4);
+
+    if (type === 'collector') {
+        // Okulary kolekcjonera
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x - 4, y - 16 + yOff, 3, 2);
+        ctx.fillRect(x + 1, y - 16 + yOff, 3, 2);
+    }
+
+    ctx.fillStyle = shirtColor;
+    ctx.fillRect(x - 8, y - 9 + yOff, 16, isKid ? 10 : 13);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(x - 6, y + 4, 4, 7);
+    ctx.fillRect(x + 2, y + 4, 4, 7);
+
+    if (carryingToyId && ITEM_SPRITES[carryingToyId]) {
+        const sp = ITEM_SPRITES[carryingToyId];
+        drawPixelMatrix(ctx, sp.mat, sp.pal, x + 7, y - 10, 2);
+    }
+}
+
+// --- 20. OBSŁUGA MYSZY NA CANVASIE ---
+function getGridCoordsFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+
+    const gx = Math.floor((mx - gridMetrics.offsetX) / gridMetrics.tileSize);
+    const gy = Math.floor((my - gridMetrics.offsetY) / gridMetrics.tileSize);
+    return { gx, gy };
+}
+
+canvas.addEventListener('mousemove', (e) => {
+    if (state.scene !== 'factory') return;
+    const { gx, gy } = getGridCoordsFromEvent(e);
+    hoverCell = { x: gx, y: gy };
+});
+
+canvas.addEventListener('mouseleave', () => { hoverCell = null; });
+
+canvas.addEventListener('click', (e) => {
+    sfx.init();
+    if (state.scene === 'factory') {
+        const { gx, gy } = getGridCoordsFromEvent(e);
+        handleFactoryGridClick(gx, gy);
+    }
+});
+
+// --- 21. GŁÓWNA PĘTLA GRY I EKONOMIA ---
+let lastTimestamp = 0;
+let hudSyncTimer = 0;
+
+function gameLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+    globalAnimTime += dt;
+
+    // Czas gry
+    state.timeMinutes += dt * 6;
+    if (state.timeMinutes >= 24 * 60) {
+        state.timeMinutes -= 24 * 60;
+        state.day++;
+        onNewDay();
+    }
+
+    // Buffy
+    if (state.buffs.speedBoost > 0) state.buffs.speedBoost = Math.max(0, state.buffs.speedBoost - dt);
+    if (state.buffs.customerRush > 0) state.buffs.customerRush = Math.max(0, state.buffs.customerRush - dt);
+
+    // Dostawy
+    for (let i = state.deliveries.length - 1; i >= 0; i--) {
+        const d = state.deliveries[i];
+        d.remainingTime -= dt;
+        if (d.remainingTime <= 0) {
+            state.resources[d.resId] += d.amount;
+            showToast(`Przyjechał transport: +${d.amount} ${RESOURCES[d.resId].name}!`, 'success');
+            sfx.build();
+            state.deliveries.splice(i, 1);
+            if (!document.getElementById('modal-suppliers').classList.contains('hidden')) {
+                renderSuppliersModal();
+            }
+        }
+    }
+
+    // Auto-zakup surowców jeśli włączony
+    if (state.autoBuyResources) {
+        Object.keys(RESOURCES).forEach(rId => {
+            if (state.resources[rId] < 4) {
+                const cost = getResourceBuyPrice(rId) * 10;
+                const alreadyComing = state.deliveries.some(d => d.resId === rId);
+                if (!alreadyComing && state.money >= cost) {
+                    spendMoney(cost);
+                    state.deliveries.push({ resId: rId, amount: 10, remainingTime: 8 });
+                }
+            }
+        });
+    }
+
+    updateFactorySimulation(dt);
+    updateShopSimulation(dt);
+    updateWheelPhysics(dt);
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        floatingTexts[i].life -= dt;
+        if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    if (state.scene === 'factory') drawFactoryScene();
+    else drawShopScene();
+
+    hudSyncTimer += dt;
+    if (hudSyncTimer >= 0.25) {
+        hudSyncTimer = 0;
+        updateHUD();
+        if (!document.getElementById('modal-suppliers').classList.contains('hidden')) {
+            updateDeliveriesUI();
+        }
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+function onNewDay() {
+    let machineCount = 0;
+    for (let y = 0; y < state.gridRows; y++) {
+        for (let x = 0; x < state.gridCols; x++) {
+            if (state.grid[y]?.[x]) machineCount++;
+        }
+    }
+    const upkeep = 55 + machineCount * 7;
+    spendMoney(upkeep);
+
+    state.wheel.freeSpinAvailable = true;
+    state.wheel.lastFreeDay = state.day;
+
+    Object.values(RESOURCES).forEach(res => {
+        const mult = 0.8 + Math.random() * 0.45;
+        state.marketPrices[res.id] = Math.max(4, Math.round(res.basePrice * mult));
+    });
+
+    showToast(`Nowy Dzień ${state.day}! Utrzymanie zakładu: -$${upkeep}. Darmowe Koło Fortuny gotowe!`, 'warn');
+    saveGame(false);
+}
+
+// --- 22. ZAPIS I WCZYTYWANIE GRY ---
+const SAVE_KEY = 'toy_factory_tycoon_pixel_v2';
+
+function saveGame(manual = false) {
+    try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        if (manual) {
+            sfx.win();
+            showToast('Postęp gry został zapisany!', 'success');
+        }
+    } catch (e) {}
+}
+
+function loadGame() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            state = Object.assign(state, parsed);
+            initShopShelves();
+            return true;
+        }
+    } catch (e) {}
+    return false;
+}
+
+function resetGame() {
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+}
+
+// --- 23. START GRY ---
+window.onload = function () {
+    resizeCanvas();
+    initShopShelves();
+    const loaded = loadGame();
+    if (!loaded) {
+        initDefaultFactory();
+        showToast('Witaj w Fabryce Zabawek! Wybierz zabawkę na pasku i kliknij Szybka Linia lub rozbuduj zakład!', 'success');
+    } else {
+        showToast('Wczytano zapisaną fabrykę!', 'info');
+    }
+    renderActiveToyBar();
+    updateHUD();
+    drawWheelCanvas();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
